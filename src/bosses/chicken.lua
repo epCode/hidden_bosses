@@ -187,7 +187,7 @@ hb.register_boss("chicken", {
 	animal = "mobs_mc:chicken",
 	title = S("The Cluckening"),
 	subtitle = S("The sky belongs to it now."),
-	hint = S("It's out of reach up there... bring it down with arrows!"),
+	hint = S("Feathers soften your blows... shoot it out of the sky, then strike while it's dazed!"),
 	bar_color = "yellow",
 	egg_colors = {"#a1a1a1", "#ff0000"},
 	scale = 4.2,

@@ -283,7 +283,7 @@ hb.register_boss("rabbit", {
 	animal = "mobs_mc:rabbit",
 	title = S("King Thumper"),
 	subtitle = S("Something is moving under the meadow."),
-	hint = S("Your blows glance off its thick fur... catch it as it burrows!"),
+	hint = S("Your blows glance off its thick fur... when it burrows, dig it out with a shovel!"),
 	bar_color = "green",
 	egg_colors = {"#995f40", "#ff0000"},
 	scale = 5.5,

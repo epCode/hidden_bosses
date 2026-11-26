@@ -47,6 +47,18 @@ local function wait(s)
 	coroutine.yield()
 end
 
+-- Report slow block smashing.
+local orig_smash = hb.smash_box
+hb.smash_box = function(...)
+	local t0 = core.get_us_time()
+	local n, stop = orig_smash(...)
+	local ms = (core.get_us_time() - t0) / 1000
+	if ms > 30 then
+		log("INFO slow smash: %d nodes in %d ms", n, ms)
+	end
+	return n, stop
+end
+
 -- Count every ability start.
 local orig_start = hb.start_ability
 hb.start_ability = function(self, adef, ...)

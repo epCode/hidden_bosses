@@ -41,7 +41,9 @@ local function attach_rider(self, player)
 	if mcl_player.players[player] then
 		mcl_player.players[player].attached = true
 	end
-	player:set_eye_offset({x = 0, y = 3, z = 0}, {x = 0, y = 0, z = 0})
+	-- The neck and head scale with the boss; lift the camera above them.
+	local s = self._hb_scale or 1
+	player:set_eye_offset({x = 0, y = 3 + 6 * s, z = -4 * s}, {x = 0, y = 0, z = 0})
 	player:set_properties({visual_size = {x = 1 / vs.x, y = 1 / vs.y}})
 	local name = player:get_player_name()
 	core.after(0.2, function()

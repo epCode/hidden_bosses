@@ -265,9 +265,9 @@ end
 function hb.title(players, title, subtitle, color)
 	for _, player in ipairs(players) do
 		if player:is_player() then
-			mcl_title.set(player, "title", {text = title, color = color or "red", bold = true, stay = 70})
+			mcl_title.set(player, "title", {text = title, color = color or "red", bold = true, stay = 50})
 			if subtitle then
-				mcl_title.set(player, "subtitle", {text = subtitle, color = "gold", stay = 70})
+				mcl_title.set(player, "subtitle", {text = subtitle, color = "gold", stay = 50})
 			end
 		end
 	end

@@ -33,6 +33,7 @@ fixed_map_seed = 1
 time_speed = 0
 hb_test_mode = shots
 hb_test_only = $ONLY
+${EXTRA_CONF:-}
 EOC
 LOG=$OUT/client.log; : > "$LOG"
 LUANTI_GAME_PATH=$GAME_PATH "$BIN" --config "$OUT/client.conf" --logfile "$LOG" --go --world "$OUT/world" --name tester >/dev/null 2>&1 &

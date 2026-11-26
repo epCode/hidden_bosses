@@ -314,7 +314,9 @@ return function(T)
 	function tests.obstacles()
 		for _, key in ipairs(core.settings:get("hb_test_obstacles") and core.settings:get("hb_test_obstacles"):split(",") or {"cow", "pig", "sheep", "mooshroom", "rabbit", "horse"}) do
 			T.clear()
+			local t0 = core.get_us_time()
 			build_course(true)
+			T.log("INFO building the course took %d ms", (core.get_us_time() - t0) / 1000)
 			local spec = hb.registered_bosses[M .. key]
 			local start = vector.offset(CENTER, -15, 0.5, 0)
 			core.add_entity(start, spec.name, core.serialize({

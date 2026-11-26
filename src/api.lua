@@ -77,7 +77,7 @@ local function burst_out(self, pos)
 	end
 	local minp, maxp = hb.box_bounds(pos, cbox, 0.1)
 	minp.y = floor(pos.y + 0.6)
-	hb.smash_box(minp, maxp, self.object, {limit = 40, max_hardness = 100})
+	hb.smash_box(minp, maxp, self.object, {limit = 24, max_hardness = 100})
 end
 
 ------------------------------------------------------------------------
@@ -325,10 +325,11 @@ function hb.unstick(self, rt, self_pos, dtime, target)
 	if rt.blocked > 0.35 and rt.smash_cd <= 0 then
 		rt.smash_cd = 0.35
 		local dir = hb.yaw_to_dir(self:get_yaw())
-		local n = hb.smash_ahead(self, self_pos, dir, {limit = 30})
+		-- dig_node costs about 1.4 ms a node; 20 keeps a step under 30 ms.
+		local n = hb.smash_ahead(self, self_pos, dir, {limit = 20})
 		if n == 0 and rt.blocked > 1.5 then
 			-- Can't step up: break the foot-level row too.
-			n = hb.smash_ahead(self, self_pos, dir, {limit = 30, keep_step = false})
+			n = hb.smash_ahead(self, self_pos, dir, {limit = 20, keep_step = false})
 		end
 		if n == 0 and rt.blocked > 3 then
 			-- Nothing breakable in front: hop over it.
@@ -377,7 +378,7 @@ function hb.charge_step(self, a, dtime, pos, target, opts)
 	if d.smash_t <= 0 then
 		d.smash_t = 0.08
 		local _, stop = hb.smash_ahead(self, pos, d.dir, {
-			reach = 1.3, limit = 48, classify = opts.classify,
+			reach = 1.3, limit = 24, classify = opts.classify,
 			max_hardness = opts.max_hardness,
 		})
 		if stop then

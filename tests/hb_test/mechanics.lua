@@ -278,6 +278,71 @@ return function(T)
 		end
 	end
 
+	-- Can a walking boss get through trees, a wall and a hill to reach
+	-- a player? Builds the course, waits, reports the closest approach.
+	local function build_course(set)
+		for z = -12, 12 do
+			for x = -7, 7 do
+				for y = 0, 8 do
+					core.set_node(vector.new(x, CENTER.y + y, z), {name = "air"})
+				end
+			end
+		end
+		if not set then
+			return
+		end
+		for z = -12, 12 do
+			for x = -7, -3 do
+				local trunk = (x % 2 == 0 and z % 3 == 0)
+				for y = 0, 5 do
+					local name = trunk and "mcl_trees:tree_oak" or (y >= 2 and "mcl_trees:leaves_oak" or "air")
+					core.set_node(vector.new(x, CENTER.y + y, z), {name = name})
+				end
+			end
+			for y = 0, 2 do
+				core.set_node(vector.new(1, CENTER.y + y, z), {name = "mcl_core:cobble"})
+				core.set_node(vector.new(2, CENTER.y + y, z), {name = "mcl_core:cobble"})
+			end
+			for x = 5, 7 do
+				for y = 0, 7 - x do
+					core.set_node(vector.new(x, CENTER.y + y, z), {name = "mcl_core:dirt"})
+				end
+			end
+		end
+	end
+
+	function tests.obstacles()
+		for _, key in ipairs(core.settings:get("hb_test_obstacles") and core.settings:get("hb_test_obstacles"):split(",") or {"cow", "pig", "sheep", "mooshroom", "rabbit", "horse"}) do
+			T.clear()
+			build_course(true)
+			local spec = hb.registered_bosses[M .. key]
+			local start = vector.offset(CENTER, -15, 0.5, 0)
+			core.add_entity(start, spec.name, core.serialize({
+				_hb_state = "awaken", _hb_provoker = "tester", _hb_from = spec.animal,
+			}))
+			local goal = vector.offset(CENTER, 13, 0, 0)
+			T.player():set_pos(goal)
+			T.wait(hb.GROW_TIME + 0.3)
+			local b = T.find(spec.name, CENTER, 40)
+			local best = 999
+			for _ = 1, 125 do
+				T.wait(0.2)
+				if not b or not b.object:is_valid() then
+					break
+				end
+				T.player():set_pos(goal)
+				local d = hb.hdist(b.object:get_pos(), goal) - b._hb_half
+				best = math.min(best, d)
+				if best < 3 then
+					break
+				end
+			end
+			T.check(best < 3, "%s gets through trees, a cobblestone wall and a hill (closest %.1f)", key, best)
+		end
+		T.clear()
+		build_course(false)
+	end
+
 	function tests.items()
 		T.clear()
 		T.home()

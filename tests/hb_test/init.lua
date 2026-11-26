@@ -307,7 +307,7 @@ local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")({
 	player = function() return player end,
 })
 
-local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items"}
+local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items", "obstacles"}
 
 local function run()
 	wait(1)

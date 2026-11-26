@@ -297,8 +297,9 @@ local function horizontal_block(moveresult)
 	return false
 end
 
--- Smashes the slab of nodes just ahead of the boss (in `dir`), above the
--- part it can step onto. Returns the number of nodes broken.
+-- Smashes the slab of nodes just ahead of the boss (in `dir`). The one
+-- node it can step onto is kept unless opts.keep_step == false, and the
+-- slab reaches one node above its head so it has room to step up.
 function hb.smash_ahead(self, pos, dir, opts)
 	opts = opts or {}
 	local cbox = self.collisionbox
@@ -306,6 +307,7 @@ function hb.smash_ahead(self, pos, dir, opts)
 	local minp, maxp = hb.box_bounds(pos, cbox, 0, ahead)
 	local step_over = (self._initial_step_height or 0.6) >= 1.05 and 1 or 0
 	minp.y = floor(pos.y + 0.6) + (opts.keep_step == false and 0 or step_over)
+	maxp.y = floor(pos.y + cbox[5] + 0.5) + step_over
 	return hb.smash_box(minp, maxp, self.object, opts)
 end
 
@@ -313,9 +315,8 @@ end
 -- climb, hop out of holes.
 function hb.unstick(self, rt, self_pos, dtime, target)
 	local moving = rt.wants_move
-	local vel = self.object:get_velocity()
-	local speed = vel and math.sqrt(vel.x * vel.x + vel.z * vel.z) or 0
-	if moving and (horizontal_block(rt.moveresult) or speed < 0.4) then
+	local speed = rt.real_speed or 0
+	if moving and (horizontal_block(rt.moveresult) or speed < 0.5) then
 		rt.blocked = (rt.blocked or 0) + dtime
 	else
 		rt.blocked = 0
@@ -325,7 +326,11 @@ function hb.unstick(self, rt, self_pos, dtime, target)
 		rt.smash_cd = 0.35
 		local dir = hb.yaw_to_dir(self:get_yaw())
 		local n = hb.smash_ahead(self, self_pos, dir, {limit = 30})
-		if n == 0 and rt.blocked > 2.5 then
+		if n == 0 and rt.blocked > 1.5 then
+			-- Can't step up: break the foot-level row too.
+			n = hb.smash_ahead(self, self_pos, dir, {limit = 30, keep_step = false})
+		end
+		if n == 0 and rt.blocked > 3 then
 			-- Nothing breakable in front: hop over it.
 			hb.drive(self, dir.x * 3, dir.z * 3, 9 + self._hb_scale)
 			rt.blocked = 0
@@ -379,8 +384,9 @@ function hb.charge_step(self, a, dtime, pos, target, opts)
 			return "wall", stop
 		end
 	end
-	local v = self.object:get_velocity()
-	local sp = v and math.sqrt(v.x * v.x + v.z * v.z) or 0
+	-- Real movement, not the velocity we asked for: a blocked charge keeps
+	-- its requested velocity.
+	local sp = hb.rt(self).real_speed or opts.speed
 	if (a.t - (d.charge_start or 0)) > 0.35 and sp < opts.speed * 0.25 then
 		d.slow = (d.slow or 0) + dtime
 		if d.slow > 0.2 then
@@ -810,6 +816,10 @@ local function boss_ai(self, pos, dtime, moveresult)
 	local spec = self._hb_spec
 	local rt = hb.rt(self)
 	rt.moveresult = moveresult
+	if rt.prev_pos and dtime > 0 then
+		rt.real_speed = hb.hdist(pos, rt.prev_pos) / dtime
+	end
+	rt.prev_pos = vector.copy(pos)
 	local state = self._hb_state
 	if state ~= "dying" then
 		mcl_bossbars.update_boss(self.object, spec.title, spec.bar_color or "red")

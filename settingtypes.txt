@@ -1,0 +1,57 @@
+[Awakening]
+
+#    Chance (0 to 1) that a passive animal is secretly a boss. It is rolled
+#    once per animal, the first time a player hurts it. 1 makes every animal
+#    a boss, 0 turns hidden bosses off.
+mcla_hidden_bosses_chance (Hidden boss chance) float 0.05 0 1
+
+#    Let baby animals awaken as bosses too.
+mcla_hidden_bosses_allow_babies (Babies can be bosses) bool false
+
+#    Let tamed or name-tagged animals awaken as bosses. Off keeps pets safe.
+mcla_hidden_bosses_allow_pets (Pets can be bosses) bool false
+
+#    Maximum number of awake bosses in the world at once.
+mcla_hidden_bosses_max_active (Max awake bosses) int 4 1 64
+
+#    No boss awakens within this many nodes of an awake boss.
+mcla_hidden_bosses_spacing (Distance between bosses) int 48 0 256
+
+#    Seconds a boss keeps its form with no player to fight. After that it
+#    shrinks back into its animal, fully healed, and can be woken again.
+mcla_hidden_bosses_calm_time (Calm-down time) int 45 5 3600
+
+[Bosses]
+
+#    Bosses smash blocks that block their way. Also respects mobs_griefing.
+mcla_hidden_bosses_griefing (Bosses break blocks) bool true
+
+#    Blocks harder than this are never broken (stone is 1.5, cobblestone and
+#    wood 2, deepslate 3, iron blocks 5, obsidian 50).
+mcla_hidden_bosses_break_hardness (Hardest breakable block) float 3.5 0 100
+
+#    Blocks a boss smashes drop their items.
+mcla_hidden_bosses_block_drops (Smashed blocks drop items) bool true
+
+#    Multiplies every boss's health.
+mcla_hidden_bosses_health_multiplier (Boss health multiplier) float 1.0 0.1 20
+
+#    Multiplies the damage bosses deal.
+mcla_hidden_bosses_damage_multiplier (Boss damage multiplier) float 1.0 0 20
+
+#    Show a short hint on the action bar when your attacks do little.
+mcla_hidden_bosses_hints (Weakness hints) bool true
+
+#    Announce boss kills and tamings in chat.
+mcla_hidden_bosses_announce (Announce boss defeats) bool true
+
+[Which animals]
+
+mcla_hidden_bosses_enable_cow (Cow: The Bovine Behemoth) bool true
+mcla_hidden_bosses_enable_mooshroom (Mooshroom: The Sporemother) bool true
+mcla_hidden_bosses_enable_sheep (Sheep: The Woolly Wrath) bool true
+mcla_hidden_bosses_enable_pig (Pig: The Hog Tyrant) bool true
+mcla_hidden_bosses_enable_chicken (Chicken: The Cluckening) bool true
+mcla_hidden_bosses_enable_rabbit (Rabbit: King Thumper) bool true
+mcla_hidden_bosses_enable_horse (Horse, donkey and mule: Stormhoof) bool true
+mcla_hidden_bosses_enable_llama (Llama: The Spitting Despot) bool true

@@ -21,6 +21,11 @@ local CUES = {
 }
 local CUE_KEYS = {"left", "right", "jump"}
 
+-- Read through a hook so the self-test can press keys.
+function hb.get_controls(player)
+	return player:get_player_control()
+end
+
 local function lightning_mod()
 	return rawget(_G, "mcl_lightning")
 end
@@ -149,7 +154,6 @@ local function end_rodeo(self, thrown)
 end
 
 local function rodeo_step(self, rt, pos, dtime)
-	mcl_bossbars.update_boss(self.object, self._hb_spec.title, self._hb_spec.bar_color)
 	local p = rt.rider
 	local r = self._hb_rodeo
 	if not r or not p or not p:is_valid() or p:get_hp() <= 0 or p:get_attach() ~= self.object then
@@ -171,7 +175,7 @@ local function rodeo_step(self, rt, pos, dtime)
 	local window = self._hb_phase >= 2 and 0.85 or 1.1
 	if r.cue then
 		r.cue_t = r.cue_t + dtime
-		local ctrl = p:get_player_control()
+		local ctrl = hb.get_controls(p)
 		local wrong = false
 		for _, k in ipairs(CUE_KEYS) do
 			if k ~= r.cue and ctrl[k] and r.cue_t > 0.2 then

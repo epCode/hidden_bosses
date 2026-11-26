@@ -57,7 +57,7 @@ end
 
 ------------------------------------------------------------------------
 
-local function build_arena()
+function hb_test_build_arena()
 	local r = 26
 	local minp, maxp = vector.offset(CENTER, -r, -4, -r), vector.offset(CENTER, r, 12, r)
 	local vm = core.get_voxel_manip()
@@ -218,6 +218,9 @@ local function test_revert()
 	end
 	check(boss.color == "unicolor_red", "boss keeps the sheep's wool colour")
 	wait(hb.GROW_TIME + 0.5)
+	local tex = boss.object:get_properties().textures
+	log("INFO sheep boss textures: %s", dump(tex):gsub("\n", " "))
+	check(tex[1] and tex[1]:find("sheep_fur"), "the sheep boss wears its wool")
 	local old_calm = hb.settings.calm_time
 	hb.settings.calm_time = 2
 	mcl_gamemode.set_gamemode(player, "creative")
@@ -291,9 +294,24 @@ local function test_boss(spec)
 	end
 end
 
+local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")({
+	M = M,
+	CENTER = CENTER,
+	log = log,
+	check = check,
+	wait = wait,
+	clear = clear_entities,
+	home = home,
+	find = find_entity,
+	items_near = items_near,
+	player = function() return player end,
+})
+
+local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items"}
+
 local function run()
 	wait(1)
-	build_arena()
+	hb_test_build_arena()
 	wait(1)
 	home()
 	mcl_gamemode.set_gamemode(player, "survival")
@@ -315,11 +333,26 @@ local function run()
 			test_boss(spec)
 		end
 	end
+	for _, name in ipairs(MECHANICS) do
+		if want("mech_" .. name) or want("mechanics") then
+			log("INFO mechanics: %s", name)
+			mechanics[name]()
+		end
+	end
 	clear_entities()
+end
+
+local MODE = core.settings:get("hb_test_mode") or "selftest"
+if MODE == "shots" then
+	dofile(core.get_modpath("hb_test") .. "/shots.lua")
 end
 
 core.register_on_joinplayer(function(p)
 	if p:get_player_name() ~= "tester" then
+		return
+	end
+	if MODE == "shots" then
+		hb_test_start_shots(p)
 		return
 	end
 	player = p

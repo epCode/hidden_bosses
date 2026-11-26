@@ -640,7 +640,7 @@ end)
 core.register_craftitem(M .. "lucky_foot", {
 	description = S("Lucky Rabbit's Foot") .. "\n" .. tt(S("While carried: jump much higher and move a little faster")),
 	_doc_items_longdesc = S("King Thumper's own foot. Unbelievably lucky, unless you were King Thumper."),
-	inventory_image = tex("lucky_foot"),
+	inventory_image = "mcl_mobitems_rabbit_foot.png^" .. tex("lucky_charm"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
 })

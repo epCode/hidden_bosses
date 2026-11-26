@@ -284,7 +284,10 @@ local function test_boss(spec)
 	local found = items_near(where, 12)
 	for _, item in ipairs(spec.rewards(boss, player)) do
 		local name = ItemStack(item):get_name()
-		check(found[name] ~= nil, "%s dropped %s", spec.key, name)
+		-- Bonus loot can be random; the special rewards never are.
+		if name:find("^" .. hb.modname .. ":") then
+			check(found[name] ~= nil, "%s dropped %s", spec.key, name)
+		end
 	end
 end
 

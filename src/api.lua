@@ -608,9 +608,9 @@ function hb.begin_death(self, reason)
 	end
 end
 
-local function finish_death(self, spec, pos)
-	local killer = self._hb_killer
-	local player = killer and core.get_player_by_name(killer)
+-- Flings the boss's loot, rewards and XP at `pos`.
+function hb.drop_loot(self, pos, player)
+	local spec = self._hb_spec
 	local loot = {}
 	if spec.loot then
 		for _, stack in ipairs(hb.roll_loot(spec.loot)) do
@@ -627,6 +627,12 @@ local function finish_death(self, spec, pos)
 	if xp > 0 then
 		mcl_experience.throw_xp(vector.offset(pos, 0, 1, 0), xp)
 	end
+end
+
+local function finish_death(self, spec, pos)
+	local killer = self._hb_killer
+	local player = killer and core.get_player_by_name(killer)
+	hb.drop_loot(self, pos, player)
 	hb.sound("tnt_explode", pos, 0.8, 1.2, 64)
 	hb.sound("mcl_totems_totem", pos, 0.7, 0.8, 64)
 	hb.burst(pos, {

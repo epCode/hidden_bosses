@@ -92,9 +92,9 @@ function hb.register_minion(key, spec)
 	return name
 end
 
--- Spawns up to `count` minions of `name` around the boss, keeping at most
--- `cap` alive per boss. Returns how many spawned.
-function hb.summon(self, name, count, cap, radius)
+-- Spawns up to `count` minions of `name` around the boss (or around
+-- `at`), keeping at most `cap` alive per boss. Returns how many spawned.
+function hb.summon(self, name, count, cap, radius, at)
 	local rt = hb.rt(self)
 	rt.minions = rt.minions or {}
 	local alive = {}
@@ -104,9 +104,9 @@ function hb.summon(self, name, count, cap, radius)
 		end
 	end
 	rt.minions = alive
-	local pos = self.object:get_pos()
+	local pos = at or self.object:get_pos()
 	local n = 0
-	radius = radius or (self._hb_half + 2)
+	radius = radius or (at and 0.5 or self._hb_half + 2)
 	for _ = 1, count do
 		if #alive >= (cap or 4) then
 			break

@@ -26,10 +26,6 @@ function hb.get_controls(player)
 	return player:get_player_control()
 end
 
-local function lightning_mod()
-	return rawget(_G, "mcl_lightning")
-end
-
 ------------------------------------------------------------------------
 -- Rider handling.
 ------------------------------------------------------------------------
@@ -330,22 +326,8 @@ local rear_kick = {
 }
 
 local function strike(self, spot)
-	local lm = lightning_mod()
-	if hb.settings.griefing and lm and lm.strike then
-		lm.strike(spot)
-		return
-	end
-	hb.sound("lightning_thunder", spot, 1, 1, 64)
-	for i = 0, 12 do
-		core.add_particle({
-			pos = vector.offset(spot, (math.random() - 0.5) * 0.4, i * 1.5, (math.random() - 0.5) * 0.4),
-			expirationtime = 0.3, size = 8, texture = "mcl_particles_crit.png^[colorize:#cfe8ff:200", glow = 14,
-		})
-	end
-	for _, obj in ipairs(hb.victims_near(spot, 2.5, self.object, true)) do
-		hb.hurt(obj, 8, self.object, "lightning_bolt")
-		mcl_burning.set_on_fire(obj, 3)
-	end
+	-- 5 from the bolt plus 3. Fire only where bosses may grief.
+	hb.lightning(spot, self.object, {except = self.object, damage = 3, burn = 3, fire = hb.settings.griefing})
 end
 
 local thunder_call = {

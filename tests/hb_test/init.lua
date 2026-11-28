@@ -143,6 +143,14 @@ local function home()
 	player:set_velocity(vector.zero())
 end
 
+-- Turns the tester to look at `pos` (raised by `dy`).
+local function aim(pos, dy)
+	local eye = vector.offset(player:get_pos(), 0, player:get_properties().eye_height or 1.5, 0)
+	local d = vector.subtract(vector.offset(pos, 0, dy or 0, 0), eye)
+	player:set_look_horizontal(math.atan2(-d.x, d.z))
+	player:set_look_vertical(-math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z)))
+end
+
 -- Keep the tester alive and on the arena.
 local guard = false
 core.register_globalstep(function()
@@ -314,6 +322,7 @@ local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")({
 	wait = wait,
 	clear = clear_entities,
 	home = home,
+	aim = aim,
 	find = find_entity,
 	items_near = items_near,
 	player = function() return player end,

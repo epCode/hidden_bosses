@@ -649,18 +649,6 @@ core.register_craftitem(M .. "lucky_foot", {
 -- Horse: Stormcaller Horseshoe, Windswept Mane.
 ------------------------------------------------------------------------
 
-local function call_lightning(pos, user)
-	local lightning = rawget(_G, "mcl_lightning")
-	if lightning and lightning.strike then
-		lightning.strike(pos)
-		return
-	end
-	hb.sound("lightning_thunder", pos, 1, 1, 64)
-	for _, obj in ipairs(hb.victims_near(pos, 3, user, true)) do
-		hb.hurt(obj, 8, user, "lightning_bolt")
-	end
-end
-
 local function stormcall(itemstack, user)
 	if not user or not user:is_player() or cooling_down(user, itemstack) then
 		return itemstack
@@ -685,7 +673,8 @@ local function stormcall(itemstack, user)
 		core.record_protection_violation(target, user:get_player_name())
 		return itemstack
 	end
-	call_lightning(target, user)
+	-- 5 from the bolt itself plus 7: 12 in all, and it sets them alight.
+	hb.lightning(target, user, {except = user, damage = 7, burn = 4})
 	if not core.is_creative_enabled(user:get_player_name()) then
 		start_recharge(itemstack, 25)
 	end

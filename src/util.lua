@@ -182,6 +182,79 @@ function hb.effect(obj, name, level, duration)
 end
 
 ------------------------------------------------------------------------
+-- Lightning.
+------------------------------------------------------------------------
+
+local function is_living(obj)
+	if obj:is_player() then
+		return obj:get_hp() > 0
+	end
+	local ent = obj:get_luaentity()
+	return ent and ent.is_mob and not ent.dead
+end
+
+-- A lightning bolt at `pos` that strikes anywhere. mcl_weather cancels
+-- mcl_lightning.strike() wherever rain can't fall: dry biomes (desert,
+-- savanna, badlands), under a roof, underground and outside the
+-- Overworld. So this calls its strike effect (bolt, flash, thunder, mob
+-- transformations, 5 damage) directly.
+-- opts: except (object it never hurts), damage (extra damage, credited
+-- to `source`), burn (seconds victims burn), fire (false: no fire where
+-- it lands). Returns the struck ground position.
+function hb.lightning(pos, source, opts)
+	opts = opts or {}
+	local clear, ground = core.line_of_sight(vector.offset(pos, 0, 1, 0), vector.offset(pos, 0, -24, 0))
+	if clear or not ground then
+		ground = vector.offset(pos, 0, -1, 0)
+	end
+	ground = vector.round(ground)
+	local victims = {}
+	for obj in core.objects_inside_radius(ground, 3.5) do
+		if obj ~= opts.except and is_living(obj) then
+			victims[#victims + 1] = obj
+		end
+	end
+	local above = vector.offset(ground, 0, 1, 0)
+	local was = core.get_node(above).name
+	local lm = rawget(_G, "mcl_lightning")
+	local ok = false
+	if lm and lm.strike_func then
+		local err
+		ok, err = pcall(lm.strike_func, vector.offset(ground, 0, 50, 0), vector.copy(ground), victims, true)
+		if not ok then
+			core.log("warning", "[mcla_hidden_bosses] lightning failed: " .. tostring(err))
+		end
+	end
+	if not ok then
+		hb.sound("lightning_thunder", ground, 1, 1, 64)
+		for i = 0, 12 do
+			core.add_particle({
+				pos = vector.offset(ground, (random() - 0.5) * 0.4, 0.5 + i * 1.5, (random() - 0.5) * 0.4),
+				expirationtime = 0.3, size = 8, glow = 14,
+				texture = "mcl_particles_crit.png^[colorize:#cfe8ff:200",
+			})
+		end
+		for _, obj in ipairs(victims) do
+			hb.hurt(obj, 5, nil, "lightning_bolt")
+		end
+	end
+	if opts.fire == false and was == "air" and core.get_node(above).name == "mcl_fire:fire" then
+		core.remove_node(above)
+	end
+	for _, obj in ipairs(victims) do
+		if obj:is_valid() and is_living(obj) then
+			if (opts.damage or 0) > 0 then
+				hb.hurt(obj, opts.damage, source, "lightning_bolt")
+			end
+			if (opts.burn or 0) > 0 then
+				mcl_burning.set_on_fire(obj, opts.burn)
+			end
+		end
+	end
+	return ground
+end
+
+------------------------------------------------------------------------
 -- Sounds and particles.
 ------------------------------------------------------------------------
 

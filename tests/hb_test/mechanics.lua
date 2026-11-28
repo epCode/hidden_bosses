@@ -410,8 +410,47 @@ return function(T)
 
 		local snout = def("truffle_snout").on_use(ItemStack(M .. "truffle_snout"), p, pointed)
 		T.check(snout:get_wear() > 0, "the Truffle Snout sniffs and recharges")
-		local shoe = def("stormcaller_horseshoe").on_use(ItemStack(M .. "stormcaller_horseshoe"), p, pointed)
-		T.check(shoe ~= nil, "the Stormcaller Horseshoe can be used")
+		-- Lightning in a sealed room: mcl_weather cancels
+		-- mcl_lightning.strike wherever rain can't fall (dry biomes, indoors,
+		-- underground, the Nether), which broke the horseshoe.
+		local spot = vector.offset(CENTER, 0, 0, 12)
+		local function room(node)
+			for x = -4, 4 do
+				for y = 0, 6 do
+					for z = -4, 4 do
+						if math.abs(x) == 4 or math.abs(z) == 4 or y == 6 then
+							core.set_node(vector.offset(spot, x, y, z), {name = node})
+						end
+					end
+				end
+			end
+		end
+		room("mcl_core:stone")
+		p:set_pos(vector.offset(spot, 0, 0, -3))
+		p:set_velocity(vector.zero())
+		T.wait(0.8)
+		local golem = core.add_entity(vector.offset(spot, 0, 0.5, 2), "mobs_mc:iron_golem")
+		T.wait(0.5)
+		local gent = golem and golem:get_luaentity()
+		if T.check(gent ~= nil, "a lightning target spawns") then
+			local h0 = gent.health
+			if rawget(_G, "mcl_lightning") then
+				mcl_lightning.strike(golem:get_pos())
+				T.log("INFO mcl_lightning.strike in a sealed room dealt %.1f", h0 - gent.health)
+			end
+			h0 = gent.health
+			T.aim(golem:get_pos(), 1.3)
+			local shoe = def("stormcaller_horseshoe").on_use(ItemStack(M .. "stormcaller_horseshoe"), p, pointed)
+			T.check(h0 - gent.health >= 11, "the Stormcaller Horseshoe strikes in a sealed room (%.1f damage)", h0 - gent.health)
+			T.check(shoe:get_wear() > 0, "and recharges")
+			golem:remove()
+		end
+		room("air")
+		for _, fire in ipairs(core.find_nodes_in_area(vector.offset(spot, -4, 0, -4), vector.offset(spot, 4, 6, 4), {"group:fire"})) do
+			core.remove_node(fire)
+		end
+		T.home()
+		T.wait(0.5)
 		local maul = def("ramhorn_maul").on_secondary_use(ItemStack(M .. "ramhorn_maul"), p, pointed)
 		T.check(maul:get_wear() > 0, "the Ramhorn Maul dashes and recharges")
 

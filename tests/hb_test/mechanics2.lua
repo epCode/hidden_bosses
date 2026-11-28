@@ -407,6 +407,8 @@ return function(T)
 
 		-- Frostwalker Pelt: no freezing damage.
 		local function hit(amount, typ)
+			mcl_burning.extinguish(p)
+			mcl_potions._reset_effects(p)
 			p:set_hp(20)
 			T.wait(0.1)
 			hb.hurt(p, amount, nil, typ)

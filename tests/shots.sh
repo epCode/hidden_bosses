@@ -39,7 +39,7 @@ LOG=$OUT/client.log; : > "$LOG"
 LUANTI_GAME_PATH=$GAME_PATH "$BIN" --config "$OUT/client.conf" --logfile "$LOG" --go --world "$OUT/world" --name tester >/dev/null 2>&1 &
 PID=$!
 WID=""
-end=$((SECONDS + 240))
+end=$((SECONDS + ${HB_SHOTS_TIMEOUT:-600}))
 tail -n +1 -F "$LOG" 2>/dev/null | while read -r line; do
 	case $line in
 	*"HB_SHOT "*)

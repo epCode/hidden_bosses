@@ -96,7 +96,8 @@ local detonate = {
 			self:remove_texture_mod(FLASH)
 			hb.apply_scale(self, spec.scale)
 			local r = is_charged(self) and 9 or 7
-			hb.blast(pos, r, 20, self.object, {
+			-- 16 at the centre: a full-health player in no armour survives.
+			hb.blast(pos, r, 16, self.object, {
 				except = self.object, knock = 16, up = 9, gain = 1.5, pitch = 0.6,
 				break_radius = is_charged(self) and 4 or 3, limit = 30,
 			})

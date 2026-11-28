@@ -157,7 +157,15 @@ core.register_globalstep(function()
 	if not guard or not player or not player:is_valid() then
 		return
 	end
-	if player:get_hp() < 20 and player:get_hp() > 0 then
+	if player:get_hp() <= 0 then
+		-- A dead tester would leave every boss without a target for the
+		-- rest of the run.
+		log("INFO the tester died; respawning")
+		player:respawn()
+		home()
+		return
+	end
+	if player:get_hp() < 20 then
 		player:set_hp(20)
 	end
 	local p = player:get_pos()
@@ -413,14 +421,23 @@ local function run()
 		keys[#keys + 1] = spec
 	end
 	table.sort(keys, function(a, b) return a.key < b.key end)
+	-- Bosses blast holes in the arena (the Cataclysm digs through the
+	-- floor), so every test gets a fresh one.
+	local function fresh_arena()
+		clear_entities()
+		hb_test_build_arena()
+		wait(0.3)
+	end
 	for _, spec in ipairs(keys) do
 		if want("boss_" .. spec.key) or want("bosses") then
+			fresh_arena()
 			test_boss(spec)
 		end
 	end
 	for _, name in ipairs(MECHANICS) do
 		if want("mech_" .. name) or want("mechanics") then
 			log("INFO mechanics: %s", name)
+			fresh_arena()
 			mechanics[name]()
 		end
 	end

@@ -200,7 +200,8 @@ end
 -- transformations, 5 damage) directly.
 -- opts: except (object it never hurts), damage (extra damage, credited
 -- to `source`), burn (seconds victims burn), fire (false: no fire where
--- it lands). Returns the struck ground position.
+-- it lands), hit (a table shared by several bolts so each victim is only
+-- struck once). Returns the struck ground position.
 function hb.lightning(pos, source, opts)
 	opts = opts or {}
 	local clear, ground = core.line_of_sight(vector.offset(pos, 0, 1, 0), vector.offset(pos, 0, -24, 0))
@@ -210,8 +211,11 @@ function hb.lightning(pos, source, opts)
 	ground = vector.round(ground)
 	local victims = {}
 	for obj in core.objects_inside_radius(ground, 3.5) do
-		if obj ~= opts.except and is_living(obj) then
+		if obj ~= opts.except and is_living(obj) and not (opts.hit and opts.hit[obj]) then
 			victims[#victims + 1] = obj
+			if opts.hit then
+				opts.hit[obj] = true
+			end
 		end
 	end
 	local above = vector.offset(ground, 0, 1, 0)

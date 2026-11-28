@@ -325,9 +325,10 @@ local rear_kick = {
 	end,
 }
 
-local function strike(self, spot)
-	-- 5 from the bolt plus 3. Fire only where bosses may grief.
-	hb.lightning(spot, self.object, {except = self.object, damage = 3, burn = 3, fire = hb.settings.griefing})
+local function strike(self, spot, hit)
+	-- 5 from the bolt plus 3, once per call however many bolts land on
+	-- you. Fire only where bosses may grief.
+	hb.lightning(spot, self.object, {except = self.object, damage = 3, burn = 3, fire = hb.settings.griefing, hit = hit})
 end
 
 local thunder_call = {
@@ -363,8 +364,9 @@ local thunder_call = {
 			end
 			if a.t > 1.4 then
 				d.struck = true
+				local hit = {}
 				for _, s in ipairs(d.spots) do
-					strike(self, s)
+					strike(self, s, hit)
 				end
 			end
 			return false

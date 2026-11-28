@@ -14,6 +14,7 @@ local BONE = "mcl_core_bone_block_side.png"
 local DUST = "mcl_particles_bonemeal.png"
 local ARROW_SPEED = 42
 local ARROW_GRAVITY = 9.81
+local ARROW_DAMAGE = 2
 local DRAW_BREAK = 18
 
 local GUARD = hb.register_minion("bone_guard", {
@@ -53,8 +54,9 @@ local function shoot(self, from, dir)
 	local arrow = is_stray(self) and core.registered_items["mcl_potions:slowness_arrow"]
 		and "mcl_potions:slowness_arrow" or "mcl_bows:arrow"
 	if rawget(_G, "mcl_bows") and mcl_bows.shoot_arrow then
+		-- mcl arrows deal damage x speed / 20: about 5 each at this speed.
 		mcl_bows.shoot_arrow(arrow, from, dir, hb.dir_to_yaw(dir), self.object,
-			ARROW_SPEED / 60, 5, false, nil, false)
+			ARROW_SPEED / 60, ARROW_DAMAGE * hb.settings.damage_mult, false, nil, false)
 	else
 		hb.launch("bone_shard", from, vector.multiply(dir, 30), self.object)
 	end
@@ -120,7 +122,8 @@ hb.register_projectile("great_arrow", {
 		end
 	end,
 	on_hit_object = function(self, obj, pos)
-		hb.hurt(obj, 14, self.owner)
+		-- 10 plus the 6 of the blast.
+		hb.hurt(obj, 10, self.owner)
 		hb.blast(pos, 3, 6, self.owner, {except = self.owner, gain = 0.6, pitch = 1.3})
 		return true
 	end,
@@ -210,11 +213,16 @@ local bone_spikes = {
 			if a.t > 0.9 then
 				d.burst = true
 				hb.sound("mobs_mc_skeleton_hurt", pos, 1.5, 0.4, 48)
+				-- Overlapping spots still hit each victim once.
+				local hit = {}
 				for _, s in ipairs(d.spots) do
 					hb.burst(s, {texture = BONE, amount = 14, radius = 0.8, y1 = 0.2, speed = 1, up = 11, size = 3, life = 0.6, gravity = -20})
 					for _, obj in ipairs(hb.victims_near(s, 2, self.object, true)) do
-						hb.hurt(obj, 10, self.object)
-						obj:add_velocity(vector.new(0, 12, 0))
+						if not hit[obj] then
+							hit[obj] = true
+							hb.hurt(obj, 10, self.object)
+							obj:add_velocity(vector.new(0, 12, 0))
+						end
 					end
 				end
 			end

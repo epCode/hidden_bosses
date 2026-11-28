@@ -241,7 +241,10 @@ local function run()
 	player:set_pos(CENTER)
 	mcl_gamemode.set_gamemode(player, "creative")
 	player:hud_set_flags({crosshair = false, wielditem = false})
-	wait(1)
+	-- Hold the camera on the arena: right after joining, the tester can
+	-- still be falling through blocks that haven't loaded yet.
+	hold_at = vector.copy(CENTER)
+	wait(2)
 	local specs = {}
 	for _, spec in pairs(hb.registered_bosses) do
 		if ONLY == "" or spec.key:find(ONLY, 1, true) then
@@ -276,9 +279,14 @@ local function run()
 		if boss then
 			boss:set_yaw(math.pi)
 			look_at(boss.object:get_pos(), boss.collisionbox[5] * 0.45)
+			local props = boss.object:get_properties()
+			log("STATE %s at %s (camera at %s) size %s skin %s", spec.key, core.pos_to_string(boss.object:get_pos(), 1),
+				core.pos_to_string(player:get_pos(), 1), core.pos_to_string(props.visual_size, 2),
+				core.serialize(props.textures):sub(8, 120))
 		end
 		shot(spec.key .. "_2full")
 	end
+	hold_at = nil
 	action_shots()
 	clear()
 	core.show_formspec("tester", "hb_test:rewards", rewards_formspec())

@@ -1,4 +1,4 @@
--- Hidden Bosses: some passive animals are secretly bosses.
+-- Hidden Bosses: some animals and monsters are secretly bosses.
 
 local modname = core.get_current_modname()
 local modpath = core.get_modpath(modname)
@@ -23,6 +23,7 @@ end
 
 hb.settings = {
 	chance = num("chance", 0.05),
+	hostile_chance = num("hostile_chance", 0.02),
 	allow_babies = flag("allow_babies", false),
 	allow_pets = flag("allow_pets", false),
 	max_active = num("max_active", 4),
@@ -52,12 +53,28 @@ load("minions")
 load("trigger")
 load("items")
 
-for _, boss in ipairs({"cow", "mooshroom", "sheep", "pig", "chicken", "rabbit", "horse", "llama"}) do
-	local f = io.open(modpath .. "/src/bosses/" .. boss .. ".lua")
+local function load_if_present(file)
+	local f = io.open(modpath .. "/src/" .. file .. ".lua")
 	if f then
 		f:close()
-		load("bosses/" .. boss)
+		load(file)
 	end
+end
+
+local BOSSES = {
+	-- Animals.
+	"cow", "mooshroom", "sheep", "pig", "chicken", "rabbit", "horse", "llama",
+	"wolf", "polar_bear", "cat",
+	-- Monsters.
+	"zombie", "skeleton", "creeper", "spider", "enderman", "witch", "slime",
+}
+
+-- Rewards first: they exist even when their boss is turned off.
+for _, boss in ipairs(BOSSES) do
+	load_if_present("rewards/" .. boss)
+end
+for _, boss in ipairs(BOSSES) do
+	load_if_present("bosses/" .. boss)
 end
 
 load("commands")

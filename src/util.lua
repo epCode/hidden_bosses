@@ -512,6 +512,85 @@ function hb.box_bounds(pos, cbox, grow, ahead)
 end
 
 ------------------------------------------------------------------------
+-- Explosions and temporary nodes.
+------------------------------------------------------------------------
+
+-- An explosion at `pos` that hurts every living thing within `radius`,
+-- bosses included (so bosses can be blown up by their own minions).
+-- opts: except (object it spares), knock, up, gain, pitch, particles,
+-- break_radius (blocks broken when the griefing setting allows),
+-- max_hardness, limit.
+function hb.blast(pos, radius, damage, source, opts)
+	opts = opts or {}
+	hb.sound("tnt_explode", pos, opts.gain or 1, opts.pitch or 1, 64)
+	hb.burst(pos, {texture = "mcl_particles_smoke.png", amount = math.floor(radius * 10),
+		radius = radius * 0.4, speed = radius * 1.2, up = radius, size = 5, life = 1})
+	core.add_particle({pos = pos, expirationtime = 0.4, size = radius * 8, glow = 14,
+		texture = opts.flash or "mcl_particles_smoke.png^[colorize:#ffffff:200"})
+	local hit = {}
+	for obj in core.objects_inside_radius(pos, radius) do
+		if obj ~= opts.except and is_living(obj) then
+			local d = vector_distance(obj:get_pos(), pos)
+			local f = math.max(0.25, 1 - d / (radius + 0.5))
+			hb.hurt(obj, damage * f, source, "explosion")
+			hb.knockback(obj, pos, (opts.knock or 10) * f, (opts.up or 6) * f)
+			hit[#hit + 1] = obj
+		end
+	end
+	local br = opts.break_radius
+	if br and br > 0 and hb.settings.griefing then
+		local c = vector.round(pos)
+		local r = math.ceil(br)
+		hb.smash_box(vector.offset(c, -r, -r, -r), vector.offset(c, r, r, r), source, {
+			limit = opts.limit or 40, max_hardness = opts.max_hardness,
+			classify = function(p)
+				if vector_distance(p, c) > br + 0.3 then
+					return "skip"
+				end
+			end,
+		})
+	end
+	return hit
+end
+
+local TEMP_KEY = "mcla_hidden_bosses:until"
+
+local function clear_temp(pos)
+	local meta = core.get_meta(pos)
+	local t = meta:get_int(TEMP_KEY)
+	if t > 0 and t <= core.get_gametime() + 1 then
+		meta:set_string(TEMP_KEY, "")
+		core.remove_node(pos)
+	end
+end
+
+-- Places `node` at `pos` for `seconds` if the spot is free (air or
+-- something replaceable) and not protected against `who`. Used for webs.
+function hb.place_temp(pos, node, seconds, who)
+	pos = vector.round(pos)
+	local cur = core.get_node_or_nil(pos)
+	local def = cur and core.registered_nodes[cur.name]
+	if not def or not (cur.name == "air" or (def.buildable_to and def.liquidtype == "none")) then
+		return false
+	end
+	if core.is_protected(pos, who or "") then
+		return false
+	end
+	core.set_node(pos, type(node) == "table" and node or {name = node})
+	core.get_meta(pos):set_int(TEMP_KEY, core.get_gametime() + seconds)
+	core.after(seconds, clear_temp, pos)
+	return true
+end
+
+-- Leftovers from before a restart.
+core.register_lbm({
+	name = hb.modname .. ":clear_temporary_nodes",
+	nodenames = {"mcl_core:cobweb"},
+	run_at_every_load = true,
+	action = clear_temp,
+})
+
+------------------------------------------------------------------------
 -- Loot.
 ------------------------------------------------------------------------
 

@@ -268,10 +268,13 @@ end
 -- Melee and chasing.
 ------------------------------------------------------------------------
 
-function hb.melee(self, target, self_pos)
+-- keep_facing: don't turn to the target (bosses that turn slowly).
+function hb.melee(self, target, self_pos, keep_facing)
 	local spec = self._hb_spec
 	self._hb_melee_cd = (spec.melee_interval or 1.4) * (self._hb_phase >= 2 and 0.8 or 1)
-	hb.face(self, target:get_pos())
+	if not keep_facing then
+		hb.face(self, target:get_pos())
+	end
 	if spec.on_melee and spec.on_melee(self, target, self_pos) then
 		return
 	end
@@ -433,6 +436,90 @@ function hb.mouth_pos(self, pos, height_frac)
 		self.collisionbox[5] * (height_frac or 0.75), dir.z * (self._hb_half + 0.2)), dir
 end
 
+-- Builds a telegraphed leap onto the target that lands with a shockwave.
+-- opts: name, cooldown, range, weight, phase, windup (s), vy (launch
+-- speed), radius (beyond the body), damage, kb, up, mark (ring texture),
+-- windup_sound / leap_sound / land_sound ({name, gain, pitch}),
+-- land_texture, grounded_only, recover (s), on_hit(self, obj),
+-- on_land(self, pos).
+function hb.leap_ability(opts)
+	local function play(snd, pos)
+		if snd then
+			hb.sound(snd[1], pos, snd[2] or 1.5, snd[3] or 0.5, 48)
+		end
+	end
+	return {
+		name = opts.name,
+		cooldown = opts.cooldown or 8,
+		range = opts.range or {4, 20},
+		weight = opts.weight or 3,
+		phase = opts.phase,
+		start = function(self, a, target, pos)
+			hb.hold(self)
+			a.data.spot = vector.copy(target:get_pos())
+			play(opts.windup_sound, pos)
+		end,
+		step = function(self, a, dtime, pos, target)
+			local d = a.data
+			local rt = hb.rt(self)
+			if not d.leapt then
+				hb.hold(self)
+				if target and target:is_valid() then
+					d.spot = vector.copy(target:get_pos())
+				end
+				hb.face(self, d.spot)
+				d.mark = (d.mark or 0) - dtime
+				if d.mark <= 0 then
+					d.mark = 0.15
+					hb.ring(d.spot, 2.5, opts.mark or "mcl_particles_angry_villager.png",
+						{count = 12, size = 2, spread = 0.2, up = 0.5, life = 0.4})
+				end
+				if a.t > (opts.windup or 0.7) * (self._hb_phase >= 2 and 0.75 or 1) then
+					d.leapt = true
+					d.leap_t = a.t
+					local vy = opts.vy or 14
+					-- mcl_mobs gravity is about 32 m/s².
+					local flight = 2 * vy / 32
+					local h = math.max(0, hb.hdist(pos, d.spot) - self._hb_half * 0.5)
+					local dir = hb.hdir(pos, d.spot)
+					d.vel = {x = dir.x * h / flight, z = dir.z * h / flight}
+					hb.drive(self, d.vel.x, d.vel.z, vy)
+					play(opts.leap_sound, pos)
+				end
+				return false
+			end
+			if not d.landed then
+				rt.forced = {x = d.vel.x, z = d.vel.z}
+				local mr = rt.moveresult
+				if a.t - d.leap_t > 0.3 and mr and mr.touching_ground then
+					d.landed = true
+					d.land_t = a.t
+					hb.hold(self)
+					local radius = (opts.radius or 4) + self._hb_half
+					play(opts.land_sound or {"tnt_explode", 0.8, 0.6}, pos)
+					hb.ring(pos, radius, opts.land_texture or "mcl_particles_smoke.png", {size = 6, spread = 4})
+					for _, obj in ipairs(hb.victims_near(pos, radius, self.object, true)) do
+						if not opts.grounded_only or hb.on_ground(obj) then
+							local dist = vector_distance(obj:get_pos(), pos)
+							hb.hurt(obj, (opts.damage or 10) * max(0.3, 1 - dist / radius), self.object)
+							hb.knockback(obj, pos, opts.kb or 8, opts.up or 6)
+							if opts.on_hit then
+								opts.on_hit(self, obj)
+							end
+						end
+					end
+					if opts.on_land then
+						opts.on_land(self, pos)
+					end
+				end
+				return a.t - d.leap_t > 3
+			end
+			hb.hold(self)
+			return a.t - d.land_t > (opts.recover or 0.5)
+		end,
+	}
+end
+
 function hb.chase(self, rt, target, self_pos, dtime, speed)
 	local spec = self._hb_spec
 	local tpos = target:get_pos()
@@ -454,6 +541,119 @@ function hb.chase(self, rt, target, self_pos, dtime, speed)
 		hb.melee(self, target, self_pos)
 	end
 	hb.unstick(self, rt, self_pos, dtime, target)
+end
+
+-- One hop of a hopping chase.
+function hb.hop(self, rt, dir, hspeed, vy)
+	hb.drive(self, dir.x * hspeed, dir.z * hspeed, vy)
+	rt.hop = {x = dir.x * hspeed, z = dir.z * hspeed, t = 0}
+	self._current_animation = nil
+	self:set_animation("jump")
+end
+
+-- Bounding chase: hop toward the target, bite on arrival.
+-- opts: vy (hop height), speed (multiplier), cd / cd_enraged (rest between
+-- hops), land(self, pos) when a hop lands.
+function hb.hop_chase(self, rt, target, self_pos, dtime, opts)
+	opts = opts or {}
+	local spec = self._hb_spec
+	local tpos = target:get_pos()
+	local mr = rt.moveresult
+	local grounded = mr and mr.touching_ground
+	if rt.hop then
+		rt.hop.t = rt.hop.t + dtime
+		if rt.hop.t > 0.25 and grounded then
+			rt.hop = nil
+			hb.hold(self)
+			if opts.land then
+				opts.land(self, self_pos)
+			end
+			rt.hop_cd = self._hb_phase >= 2 and (opts.cd_enraged or 0.25) or (opts.cd or 0.45)
+		else
+			rt.forced = {x = rt.hop.x, z = rt.hop.z}
+		end
+	else
+		hb.hold(self)
+		hb.face(self, tpos)
+		rt.hop_cd = (rt.hop_cd or 0) - dtime
+		local edge = hb.edge_dist(self, self_pos, tpos)
+		if grounded and rt.hop_cd <= 0 and edge > (spec.reach or 2) then
+			local dir = hb.hdir(self_pos, tpos)
+			local sp = self._hb_speed * (opts.speed or 1.6)
+			hb.hop(self, rt, dir, math.min(sp, edge * 1.6 + 2), opts.vy or 10)
+		end
+	end
+	if hb.edge_dist(self, self_pos, tpos) <= (spec.reach or 2) and (self._hb_melee_cd or 0) <= 0
+		and math.abs(tpos.y - self_pos.y) < 3 then
+		hb.melee(self, target, self_pos)
+	end
+	rt.wants_move = rt.hop ~= nil
+	hb.unstick(self, rt, self_pos, dtime, target)
+end
+
+-- Keeps `near`..`far` nodes from the target (ranged bosses); melees
+-- anyone who closes in anyway.
+function hb.kite(self, rt, target, self_pos, dtime, near, far)
+	local tpos = target:get_pos()
+	local d = hb.hdist(self_pos, tpos)
+	if hb.edge_dist(self, self_pos, tpos) <= (self._hb_spec.reach or 2) + 0.5 then
+		hb.chase(self, rt, target, self_pos, dtime)
+		return
+	end
+	rt.forced = nil
+	if d < near then
+		local away = hb.hdir(tpos, self_pos)
+		self:go_to_pos(vector.add(self_pos, vector.multiply(away, 4)), self._hb_speed, "walk")
+		rt.wants_move = true
+	elseif d > far then
+		self:go_to_pos(tpos, self._hb_speed, "walk")
+		rt.wants_move = true
+	else
+		self:halt_in_tracks(false, true)
+		hb.face(self, tpos)
+		rt.wants_move = false
+	end
+	hb.unstick(self, rt, self_pos, dtime, target)
+end
+
+-- Chase that turns at most `turn_rate` rad/s and slows while turning,
+-- so players can get behind the boss. Melee only hits what it faces.
+function hb.steer_chase(self, rt, target, self_pos, dtime, turn_rate)
+	local spec = self._hb_spec
+	local tpos = target:get_pos()
+	local want = hb.hdir(self_pos, tpos)
+	local dir = hb.steer(hb.yaw_to_dir(self:get_yaw()), want, turn_rate * dtime)
+	self:set_yaw(hb.dir_to_yaw(dir))
+	local facing = dir.x * want.x + dir.z * want.z
+	local edge = hb.edge_dist(self, self_pos, tpos)
+	local reach = spec.reach or 2
+	if edge > reach * 0.6 then
+		local sp = self._hb_speed * max(0.25, facing)
+		hb.drive(self, dir.x * sp, dir.z * sp)
+		self:set_animation("walk")
+		rt.wants_move = true
+	else
+		hb.hold(self)
+		self:set_animation("stand")
+		rt.wants_move = false
+	end
+	if edge <= reach and facing > 0.6 and (self._hb_melee_cd or 0) <= 0
+		and tpos.y - self_pos.y < self.collisionbox[5] + 1.5
+		and self_pos.y - tpos.y < 3 then
+		hb.melee(self, target, self_pos, true)
+	end
+	hb.unstick(self, rt, self_pos, dtime, target)
+end
+
+-- Where a blow came from: the arrow or fist itself, else its owner.
+function hb.blow_pos(reason)
+	for _, k in ipairs({"direct", "source"}) do
+		local o = reason and reason[k]
+		if o and o:is_valid() then
+			return o:get_pos()
+		end
+	end
+	return nil
 end
 
 ------------------------------------------------------------------------
@@ -880,11 +1080,16 @@ local COPY_FIELDS = {
 	"head_swivel", "bone_eye_height", "head_eye_height", "horizontal_head_height",
 	"head_yaw", "head_yaw_offset", "head_pitch_multiplier", "curiosity",
 	"_head_rot_limit", "_head_pitch_offset", "head_bone_position",
-	"rotate", "_child_mesh", "_naked_texture",
+	"rotate", "_child_mesh", "_naked_texture", "harmed_by_heal",
 }
 
 -- spec fields:
 --   animal          mobs_mc entity whose model and skin the boss wears
+--   also            more mobs that awaken into this boss (same model)
+--   hostile         uses the hostile-mob chance setting
+--   textures        skin used when spawned from an egg (default: the
+--                   animal's first texture set)
+--   water_sensitive hurt by water and rain like an enderman
 --   title, subtitle, hint, bar_color, title_color
 --   scale, hp, damage, reach, speed, speed_enraged, melee_interval,
 --   melee_knockback, armor (damage multiplier), stun_multiplier
@@ -894,6 +1099,7 @@ local COPY_FIELDS = {
 --   on_step(self, rt, pos, dtime) -> true skips the rest of the AI step
 --   on_activate, on_awake, on_enrage, on_stun, on_stun_end, on_death,
 --   on_revert, on_rightclick, on_melee, chase, states
+--   on_punch(self, hitter, tool_capabilities, dir) -> false cancels it
 --   loot            {{item, min, max, chance}...}
 --   rewards(self, killer) -> list of ItemStacks (the special drops)
 --   xp
@@ -933,7 +1139,7 @@ function hb.register_boss(key, spec)
 		xp_max = 0,
 		visual = ip.visual,
 		mesh = ip.mesh,
-		textures = table.copy(adef.texture_list),
+		textures = spec.textures and {table.copy(spec.textures)} or table.copy(adef.texture_list),
 		visual_size = table.copy(ip.visual_size or {x = 1, y = 1}),
 		collisionbox = table.copy(ip.collisionbox),
 		selectionbox = table.copy(ip.selectionbox or ip.collisionbox),
@@ -959,6 +1165,7 @@ function hb.register_boss(key, spec)
 		can_ride_boat = false,
 		does_not_prevent_sleep = false,
 		fire_resistant = spec.fire_resistant or false,
+		_water_sensitive = spec.water_sensitive or false,
 		drops = {},
 		_hb_boss = true,
 		_hb_spec = spec,
@@ -1012,6 +1219,14 @@ function hb.register_boss(key, spec)
 		return false
 	end
 
+	-- Sees every punch before damage: snowballs and splash water arrive
+	-- here as damage groups (snowball_vulnerable, water_vulnerable).
+	function def:do_punch(hitter, tflp, caps, dir)
+		if spec.on_punch and self._hb_state == "fight" then
+			return spec.on_punch(self, hitter, caps or {}, dir, tflp)
+		end
+	end
+
 	function def:on_rightclick(clicker)
 		if spec.on_rightclick and self._hb_state == "fight" then
 			spec.on_rightclick(self, clicker)
@@ -1042,5 +1257,10 @@ function hb.register_boss(key, spec)
 		spec.egg_colors and spec.egg_colors[2] or "#ffcc00", 0)
 	hb.registered_bosses[name] = spec
 	hb.animal_to_boss[spec.animal] = name
+	for _, other in ipairs(spec.also or {}) do
+		if mcl_mobs.registered_mobs[other] then
+			hb.animal_to_boss[other] = name
+		end
+	end
 	return name
 end

@@ -32,6 +32,7 @@ mg_name = flat
 creative_mode = false
 enable_damage = true
 mcla_hidden_bosses_chance = 1
+mcla_hidden_bosses_hostile_chance = 1
 hb_test_only = $ONLY
 ${EXTRA_CONF:-}
 EOC

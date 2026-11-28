@@ -101,45 +101,14 @@ end
 
 local WARREN_MOB = "mobs_mc:killer_bunny"
 
-local function hop(self, rt, dir, hspeed, vy)
-	hb.drive(self, dir.x * hspeed, dir.z * hspeed, vy)
-	rt.hop = {x = dir.x * hspeed, z = dir.z * hspeed, t = 0}
-	self._current_animation = nil
-	self:set_animation("jump")
-end
-
 -- Bounding chase: leap toward the target, bite on arrival.
 local function hop_chase(self, rt, target, pos, dtime)
-	local spec = self._hb_spec
-	local tpos = target:get_pos()
-	local mr = rt.moveresult
-	local grounded = mr and mr.touching_ground
-	if rt.hop then
-		rt.hop.t = rt.hop.t + dtime
-		if rt.hop.t > 0.25 and grounded then
-			rt.hop = nil
-			hb.hold(self)
-			hb.burst(pos, {texture = DIRT, amount = 6, radius = self._hb_half, speed = 2, up = 2, size = 2})
-			rt.hop_cd = self._hb_phase >= 2 and 0.25 or 0.45
-		else
-			rt.forced = {x = rt.hop.x, z = rt.hop.z}
-		end
-	else
-		hb.hold(self)
-		hb.face(self, tpos)
-		rt.hop_cd = (rt.hop_cd or 0) - dtime
-		local edge = hb.edge_dist(self, pos, tpos)
-		if grounded and rt.hop_cd <= 0 and edge > spec.reach then
-			local dir = hb.hdir(pos, tpos)
-			hop(self, rt, dir, math.min(self._hb_speed * 1.6, edge * 1.6 + 2), 10)
-		end
-	end
-	if hb.edge_dist(self, pos, tpos) <= spec.reach and (self._hb_melee_cd or 0) <= 0
-		and math.abs(tpos.y - pos.y) < 3 then
-		hb.melee(self, target, pos)
-	end
-	rt.wants_move = rt.hop ~= nil
-	hb.unstick(self, rt, pos, dtime, target)
+	hb.hop_chase(self, rt, target, pos, dtime, {
+		vy = 10,
+		land = function(s, p)
+			hb.burst(p, {texture = DIRT, amount = 6, radius = s._hb_half, speed = 2, up = 2, size = 2})
+		end,
+	})
 end
 
 local function quake(self, pos, radius, damage)

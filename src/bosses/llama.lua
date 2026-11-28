@@ -245,26 +245,7 @@ local caravan = {
 
 -- Keeps 8-15 nodes away to spit; kicks anyone who closes in.
 local function kite(self, rt, target, pos, dtime)
-	local tpos = target:get_pos()
-	local d = hb.hdist(pos, tpos)
-	if hb.edge_dist(self, pos, tpos) <= self._hb_spec.reach + 0.5 then
-		hb.chase(self, rt, target, pos, dtime)
-		return
-	end
-	rt.forced = nil
-	if d < 8 then
-		local away = hb.hdir(tpos, pos)
-		self:go_to_pos(vector.add(pos, vector.multiply(away, 4)), self._hb_speed, "walk")
-		rt.wants_move = true
-	elseif d > 15 then
-		self:go_to_pos(tpos, self._hb_speed, "walk")
-		rt.wants_move = true
-	else
-		self:halt_in_tracks(false, true)
-		hb.face(self, tpos)
-		rt.wants_move = false
-	end
-	hb.unstick(self, rt, pos, dtime, target)
+	hb.kite(self, rt, target, pos, dtime, 8, 15)
 end
 
 hb.register_boss("llama", {

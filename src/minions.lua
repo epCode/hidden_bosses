@@ -130,3 +130,15 @@ function hb.summon(self, name, count, cap, radius, at)
 	end
 	return n
 end
+
+-- How many of this boss's minions are alive (optionally only `name`).
+function hb.alive_minions(self, name)
+	local n = 0
+	for _, obj in ipairs(hb.rt(self).minions or {}) do
+		local ent = obj:is_valid() and obj:get_luaentity()
+		if ent and not ent.dead and (not name or ent.name == name) then
+			n = n + 1
+		end
+	end
+	return n
+end

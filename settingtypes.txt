@@ -5,10 +5,16 @@
 #    a boss, 0 turns hidden bosses off.
 mcla_hidden_bosses_chance (Hidden boss chance) float 0.05 0 1
 
+#    Chance (0 to 1) that a monster (zombie, skeleton, creeper, spider,
+#    enderman, witch, slime) is secretly a boss. Lower than for animals
+#    because you fight far more monsters. 0 turns monster bosses off.
+mcla_hidden_bosses_hostile_chance (Hidden boss chance for monsters) float 0.02 0 1
+
 #    Let baby animals awaken as bosses too.
 mcla_hidden_bosses_allow_babies (Babies can be bosses) bool false
 
-#    Let tamed or name-tagged animals awaken as bosses. Off keeps pets safe.
+#    Let tamed or name-tagged animals (and name-tagged monsters) awaken as
+#    bosses. Off keeps pets safe.
 mcla_hidden_bosses_allow_pets (Pets can be bosses) bool false
 
 #    Maximum number of awake bosses in the world at once.
@@ -45,7 +51,7 @@ mcla_hidden_bosses_hints (Weakness hints) bool true
 #    Announce boss kills and tamings in chat.
 mcla_hidden_bosses_announce (Announce boss defeats) bool true
 
-[Which animals]
+[Which bosses]
 
 mcla_hidden_bosses_enable_cow (Cow: The Bovine Behemoth) bool true
 mcla_hidden_bosses_enable_mooshroom (Mooshroom: The Sporemother) bool true
@@ -55,3 +61,13 @@ mcla_hidden_bosses_enable_chicken (Chicken: The Cluckening) bool true
 mcla_hidden_bosses_enable_rabbit (Rabbit: King Thumper) bool true
 mcla_hidden_bosses_enable_horse (Horse, donkey and mule: Stormhoof) bool true
 mcla_hidden_bosses_enable_llama (Llama: The Spitting Despot) bool true
+mcla_hidden_bosses_enable_wolf (Wolf: Greyfang) bool true
+mcla_hidden_bosses_enable_polar_bear (Polar bear: The Frostmaw) bool true
+mcla_hidden_bosses_enable_cat (Cat and ocelot: The Prowler) bool true
+mcla_hidden_bosses_enable_zombie (Zombie and husk: The Rotting Colossus) bool true
+mcla_hidden_bosses_enable_skeleton (Skeleton and stray: The Bone Sovereign) bool true
+mcla_hidden_bosses_enable_creeper (Creeper: The Cataclysm) bool true
+mcla_hidden_bosses_enable_spider (Spider and cave spider: The Broodmother) bool true
+mcla_hidden_bosses_enable_enderman (Enderman: The Voidwalker) bool true
+mcla_hidden_bosses_enable_witch (Witch: Old Mother Hex) bool true
+mcla_hidden_bosses_enable_slime (Slime and magma cube: The Gelatinous and Molten Monarchs) bool true

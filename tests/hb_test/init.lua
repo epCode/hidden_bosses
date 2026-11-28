@@ -223,6 +223,59 @@ local function test_lifecycle()
 	check((found["mcl_mobitems:cooked_beef"] or 0) >= 10, "dropped steak (%d)", found["mcl_mobitems:cooked_beef"] or 0)
 end
 
+-- Monsters can be hidden bosses too.
+local function test_hostile()
+	clear_entities()
+	home()
+	wait(0.5)
+	local zombie = core.add_entity(vector.offset(CENTER, 5, 0.5, 0), "mobs_mc:zombie")
+	wait(0.5)
+	check(zombie and zombie:is_valid(), "zombie spawned")
+	punch(zombie, 2)
+	wait(0.3)
+	local boss = find_entity(M .. "zombie", CENTER)
+	check(boss ~= nil, "punching a hidden-boss zombie awakens The Rotting Colossus")
+	local husk = core.add_entity(vector.offset(CENTER, -12, 0.5, 0), "mobs_mc:husk")
+	wait(0.5)
+	if boss then
+		boss.object:remove()
+	end
+	wait(0.2)
+	punch(husk, 2)
+	wait(0.3)
+	boss = find_entity(M .. "zombie", CENTER)
+	check(boss ~= nil and boss._hb_from == "mobs_mc:husk", "a husk awakens into the same boss, keeping its skin")
+	clear_entities()
+end
+
+-- Every mob that has a boss awakens when punched (chance is 1 here).
+local function test_awaken_all()
+	local animals = {}
+	for animal in pairs(hb.animal_to_boss) do
+		animals[#animals + 1] = animal
+	end
+	table.sort(animals)
+	for _, animal in ipairs(animals) do
+		clear_entities()
+		home()
+		wait(0.3)
+		local obj = core.add_entity(vector.offset(CENTER, 5, 0.5, 0), animal)
+		wait(0.4)
+		if obj and obj:is_valid() then
+			-- Endermen teleport about on their own: look where it was hit.
+			local where = obj:get_pos()
+			punch(obj, 1)
+			wait(0.3)
+			local boss_name = hb.animal_to_boss[animal]
+			local boss = find_entity(boss_name, where, 30)
+			check(boss ~= nil and boss._hb_from == animal, "punching a %s awakens %s", animal, boss_name)
+		else
+			check(false, "%s spawns", animal)
+		end
+	end
+	clear_entities()
+end
+
 local function test_revert()
 	clear_entities()
 	home()
@@ -314,7 +367,7 @@ local function test_boss(spec)
 	end
 end
 
-local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")({
+local helpers = {
 	M = M,
 	CENTER = CENTER,
 	log = log,
@@ -326,9 +379,14 @@ local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")({
 	find = find_entity,
 	items_near = items_near,
 	player = function() return player end,
-})
+}
+local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")(helpers)
+for k, fn in pairs(dofile(core.get_modpath("hb_test") .. "/mechanics2.lua")(helpers)) do
+	mechanics[k] = fn
+end
 
-local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items", "obstacles"}
+local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items", "obstacles",
+	"wolf", "polar_bear", "cat", "zombie", "skeleton", "creeper", "spider", "enderman", "witch", "slime", "rewards"}
 
 local function run()
 	wait(1)
@@ -343,6 +401,12 @@ local function run()
 	end
 	if want("revert") then
 		test_revert()
+	end
+	if want("hostile") then
+		test_hostile()
+	end
+	if want("awaken_all") then
+		test_awaken_all()
 	end
 	local keys = {}
 	for _, spec in pairs(hb.registered_bosses) do

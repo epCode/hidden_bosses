@@ -487,8 +487,405 @@ def gob(c):
 
 
 # ----------------------------------------------------------------------
+# Wolf
+# ----------------------------------------------------------------------
+
+def taper(c, p0, p1, p2, w0, w1, color, light=0.4, dark=0.45, n=40):
+    """A tapered stroke along a quadratic curve."""
+    for i in range(n):
+        t = i / (n - 1)
+        x, y = bezier(p0, p1, p2, t)
+        c.disc(x, y, w0 + (w1 - w0) * t, color, light=light, dark=dark)
+
+
+@sprite("alpha_fang")
+def alpha_fang(c):
+    taper(c, (5.5, 10.5), (8.5, 4.0), (14.2, 1.6), 1.9, 0.35, hexc("f4efe2"), light=0.5, dark=0.5)
+    c.line(2.2, 13.8, 5.2, 10.8, hexc("6a4a2e"), width=1.7)
+    c.line(3.6, 9.8, 6.6, 12.6, hexc("9a9aa4"), width=1.3)
+    c.disc(1.6, 14.4, 1.3, hexc("c02020"), light=0.6, dark=0.3)
+    c.outline_outer(factor=-0.7)
+    c.set(10, 4, hexc("ffffff"))
+
+
+@sprite("pack_whistle")
+def pack_whistle(c):
+    bone = hexc("ece2c6")
+    c.line(3, 12, 12.5, 3.5, bone, width=3.2)
+    c.disc(12.6, 3.4, 1.9, bone, light=0.4, dark=0.4)
+    c.disc(2.8, 12.2, 1.8, bone, light=0.4, dark=0.4)
+    for x, y in ((6, 9), (8, 7), (10, 5)):
+        c.set(x, y, hexc("5a4a32"))
+    c.outline(factor=-0.55)
+    cord = hexc("b03030")
+    for i in range(12):
+        a = math.pi * (0.2 + i / 11 * 1.2)
+        c.set(int(2.8 + math.cos(a) * 2.6 - 1), int(12.2 + math.sin(a) * 2.6), cord)
+
+
+# ----------------------------------------------------------------------
+# Polar bear
+# ----------------------------------------------------------------------
+
+@sprite("frostwalker_pelt")
+def frostwalker_pelt(c):
+    fur = hexc("f2f6fa")
+    for cx, cy, r in ((8, 8, 5.2), (4, 6, 2.6), (12, 6, 2.6), (4.5, 12, 2.4), (11.5, 12, 2.4),
+                      (8, 3.4, 2.2), (8, 13.2, 2.0)):
+        c.disc(cx, cy, r, fur, light=0.25, dark=0.45)
+    c.outline(color=hexc("8fb4d4"))
+    for x, y in ((6, 6), (10, 9), (7, 11), (9, 5), (5, 9)):
+        c.set(x, y, hexc("bfe4ff"))
+    for x, y in ((1, 1), (14, 2), (15, 14), (0, 13)):
+        c.set(x, y, hexc("bfe8ff"))
+
+
+@sprite("frostbite_cleaver")
+def frostbite_cleaver(c):
+    c.line(1.4, 14.6, 6.2, 9.8, hexc("5a3c24"), width=1.6)
+    ice = hexc("9fd8f6")
+    for y in range(16):
+        for x in range(16):
+            u = (x + 0.5 - 9.5) * 0.707 - (y + 0.5 - 6.5) * 0.707
+            v = (x + 0.5 - 9.5) * 0.707 + (y + 0.5 - 6.5) * 0.707
+            if -5.2 <= u <= 5.2 and -2.6 <= v <= 3.2:
+                f = -0.4 * (v / 3.2) + 0.3 * (-u / 5.2)
+                c.set(x, y, shade(ice, f))
+    c.outline(factor=-0.55)
+    c.line(9.0, 2.2, 13.8, 7.0, hexc("ffffff"), width=0.9)
+    c.disc(6.4, 9.6, 1.2, hexc("c8d0d8"), light=0.4, dark=0.4)
+
+
+# ----------------------------------------------------------------------
+# Cat
+# ----------------------------------------------------------------------
+
+@sprite("nine_lives_collar")
+def nine_lives_collar(c):
+    red = hexc("c8283c")
+    for y in range(16):
+        for x in range(16):
+            dx = (x + 0.5 - 8) / 6.2
+            dy = (y + 0.5 - 7) / 5.0
+            d = dx * dx + dy * dy
+            if 0.55 <= d <= 1.0:
+                c.set(x, y, shade(red, -0.5 * dy))
+    for a in range(0, 360, 45):
+        r = math.radians(a)
+        c.set(int(8 + math.cos(r) * 5.4), int(7 + math.sin(r) * 4.3), hexc("ffd84a"))
+    c.disc(8, 12.6, 2.4, hexc("f2c230"), light=0.6, dark=0.5)
+    c.set(8, 13, hexc("5a3a08"))
+    c.outline(factor=-0.6)
+
+
+@sprite("shadowpaw_charm")
+def shadowpaw_charm(c):
+    dark = hexc("3a2450")
+    c.ellipse(8, 10.5, 3.6, 3.0, dark, light=0.6, dark=0.3)
+    for cx, cy in ((3.6, 6.4), (6.4, 3.8), (9.6, 3.8), (12.4, 6.4)):
+        c.ellipse(cx, cy, 1.5, 1.8, dark, light=0.6, dark=0.3)
+    c.outline_outer(color=hexc("b47cff", 200))
+    for x, y in ((7, 9), (6, 10), (5, 6), (8, 3)):
+        c.set(x, y, hexc("8a5ac0"))
+
+
+# ----------------------------------------------------------------------
+# Zombie
+# ----------------------------------------------------------------------
+
+@sprite("gravewalker_shroud")
+def gravewalker_shroud(c):
+    cloth = hexc("8a9a7a")
+    for y in range(2, 15):
+        half = 2.5 + (y - 2) * 0.42
+        for x in range(16):
+            px = x + 0.5
+            if abs(px - 8) <= half:
+                ragged = y >= 12 and (x * 7 + y * 3) % 5 < 2
+                if not ragged:
+                    t = -(px - 8) / 6 - (y - 8) / 12
+                    c.set(x, y, shade(cloth, t * 0.35))
+    c.disc(8, 3, 2.6, cloth, light=0.4, dark=0.3)
+    for x, y in ((6, 6), (7, 9), (10, 8), (9, 12), (5, 11)):
+        c.set(x, y, hexc("5a6a4a"))
+    c.outline(factor=-0.55)
+    c.set(7, 3, hexc("1a1a1a"))
+    c.set(9, 3, hexc("1a1a1a"))
+
+
+@sprite("iron_stomach")
+def iron_stomach(c):
+    iron = hexc("b8bec6")
+    for i in range(50):
+        t = i / 49
+        x, y = bezier((5.0, 2.4), (2.0, 13.0), (12.4, 11.0), t)
+        c.disc(x, y, 2.0 + 1.4 * math.sin(math.pi * t), iron, light=0.5, dark=0.5)
+    c.disc(12.8, 10.4, 1.6, iron, light=0.5, dark=0.5)
+    for x, y in ((4, 5), (4, 9), (7, 12), (10, 11), (6, 7)):
+        c.set(x, y, hexc("5a626c"))
+    c.outline(factor=-0.6)
+    c.set(4, 3, hexc("ffffff"))
+
+
+# ----------------------------------------------------------------------
+# Skeleton
+# ----------------------------------------------------------------------
+
+@sprite("sovereign_quiver")
+def sovereign_quiver(c):
+    leather = hexc("7a4a2a")
+    c.line(4.2, 13.6, 11.2, 4.4, leather, width=4.2)
+    c.line(4.0, 12.0, 6.4, 13.8, hexc("ece2c6"), width=1.2)
+    c.line(9.0, 4.6, 11.6, 6.6, hexc("ece2c6"), width=1.2)
+    c.outline(factor=-0.6)
+    for tip in ((12.6, 0.8), (14.6, 2.6), (14.8, 0.6)):
+        c.line(11.0, 4.0, tip[0], tip[1], hexc("8a8a90"), width=0.7)
+        c.disc(tip[0], tip[1], 0.9, hexc("f4f4f4"), light=0.2, dark=0.2)
+
+
+@sprite("ossuary_staff")
+def ossuary_staff(c):
+    c.line(1.6, 14.4, 9.4, 6.6, hexc("e4d8b8"), width=1.5)
+    for x, y in ((3, 12), (5, 10), (7, 8)):
+        c.set(x, y, hexc("a89870"))
+    c.disc(11.4, 4.6, 3.6, hexc("f2ecda"), light=0.45, dark=0.45)
+    c.outline_outer(factor=-0.65)
+    for x, y in ((10, 4), (13, 4), (10, 5), (13, 5)):
+        c.set(x, y, hexc("1a1410"))
+    c.set(11, 7, hexc("6a5a40"))
+    c.set(12, 7, hexc("6a5a40"))
+
+
+# ----------------------------------------------------------------------
+# Creeper
+# ----------------------------------------------------------------------
+
+@sprite("blastproof_hide")
+def blastproof_hide(c):
+    g = hexc("5aa83c")
+    for y in range(2, 15):
+        for x in range(2, 15):
+            n = (x * 13 + y * 7) % 5
+            c.set(x, y, shade(g, (n - 2) * 0.12 - (y - 8) * 0.03))
+    face = hexc("1a2a14")
+    for x, y in ((5, 5), (6, 5), (5, 6), (6, 6), (10, 5), (11, 5), (10, 6), (11, 6),
+                 (7, 8), (8, 8), (9, 8), (7, 9), (8, 9), (9, 9), (6, 10), (10, 10), (6, 11), (10, 11)):
+        c.set(x, y, face)
+    for i in range(2, 15, 2):
+        for x, y in ((i, 1), (i, 15), (1, i), (15, i)):
+            c.set(x, y, hexc("d8d0b0"))
+    c.outline(factor=-0.45)
+
+
+@sprite("mining_charge")
+def mining_charge(c):
+    body = hexc("4c8c34")
+    c.ellipse(8, 9.5, 5.0, 5.4, body, light=0.45, dark=0.5)
+    band = hexc("2a2a2a")
+    for x in range(3, 14):
+        for y in (8, 9):
+            if c.get(x, y):
+                c.set(x, y, band)
+    c.outline(factor=-0.6)
+    c.line(8, 4.4, 10.4, 1.8, hexc("8a6a4a"), width=0.9)
+    for x, y, col in ((11, 1, hexc("ffe14a")), (12, 0, hexc("ff8a2a")), (11, 0, hexc("ffffff")), (12, 2, hexc("ff8a2a"))):
+        c.set(x, y, col)
+    for x, y in ((6, 6), (6, 11), (10, 12)):
+        c.set(x, y, hexc("8ad86a"))
+
+
+# ----------------------------------------------------------------------
+# Spider
+# ----------------------------------------------------------------------
+
+@sprite("silkline")
+def silkline(c):
+    c.ellipse(6, 9, 4.0, 4.6, hexc("f4f2ea"), light=0.3, dark=0.4)
+    for y in range(5, 14, 2):
+        for x in range(2, 11):
+            if c.get(x, y):
+                c.set(x, y, hexc("d4d0c4"))
+    c.outline(factor=-0.45)
+    c.line(9.5, 6.5, 15.2, 0.8, hexc("ffffff"), width=0.7)
+    c.disc(6, 9, 1.0, hexc("8a6a4a"), light=0.2, dark=0.2)
+
+
+@sprite("wallcrawler_charm")
+def wallcrawler_charm(c):
+    leg = hexc("2a2220")
+    for side in (-1, 1):
+        for k, (ky, kx) in enumerate(((-2.4, 4.8), (-0.6, 5.6), (1.2, 5.4), (2.8, 4.4))):
+            knee = (8 + side * kx * 0.7, 8 + ky - 2.2)
+            foot = (8 + side * (kx + 1.6), 8 + ky * 1.6 + 2.6)
+            c.line(8, 8 + ky * 0.4, knee[0], knee[1], leg, width=0.9)
+            c.line(knee[0], knee[1], foot[0], foot[1], leg, width=0.8)
+    c.ellipse(8, 9.6, 2.6, 3.2, hexc("3a2e2a"), light=0.4, dark=0.3)
+    c.disc(8, 5.6, 1.9, hexc("3a2e2a"), light=0.4, dark=0.3)
+    c.set(7, 5, hexc("e01818"))
+    c.set(9, 5, hexc("e01818"))
+    c.outline_outer(color=hexc("c8b8a8", 160))
+
+
+# ----------------------------------------------------------------------
+# Enderman
+# ----------------------------------------------------------------------
+
+@sprite("void_pearl")
+def void_pearl(c):
+    c.disc(8, 8, 6.0, hexc("1c1628"), light=0.5, dark=0.3)
+    for i in range(40):
+        t = i / 39
+        a = t * math.pi * 3
+        r = 1 + t * 4
+        c.set(int(8 + math.cos(a) * r), int(8 + math.sin(a) * r), shade(hexc("2fb89a"), t * 0.3))
+    c.outline(factor=-0.4)
+    for x, y in ((5, 4), (5, 5), (6, 4)):
+        c.set(x, y, hexc("cfffff"))
+    for x, y in ((1, 2), (14, 12), (13, 1)):
+        c.set(x, y, hexc("d040ff"))
+
+
+@sprite("phase_shard")
+def phase_shard(c):
+    purple = hexc("b060f0", 230)
+    for y in range(16):
+        for x in range(16):
+            u = (x + 0.5 - 8) * 0.85 + (y + 0.5 - 8) * 0.53
+            v = -(x + 0.5 - 8) * 0.53 + (y + 0.5 - 8) * 0.85
+            if abs(u) / 2.8 + abs(v) / 7.2 <= 1:
+                c.set(x, y, shade(purple, 0.35 if u < 0 else -0.25))
+    c.outline(factor=-0.55)
+    c.line(6.4, 4.2, 9.6, 11.8, hexc("f4d8ff", 230), width=0.6)
+    for x, y in ((2, 3), (13, 13), (12, 2)):
+        c.set(x, y, hexc("e0b0ff"))
+
+
+# ----------------------------------------------------------------------
+# Witch
+# ----------------------------------------------------------------------
+
+@sprite("bottomless_brew")
+def bottomless_brew(c):
+    glass = hexc("cfe2ea", 200)
+    c.disc(8, 10, 5.0, glass, light=0.4, dark=0.3)
+    c.line(8, 2.4, 8, 6, glass, width=2.6)
+    brew = hexc("8a3fd0")
+    c.ellipse(8, 10.8, 4.2, 3.8, brew, light=0.55, dark=0.45, mask=lambda x, y: y >= 8)
+    c.ellipse(8, 2.0, 1.6, 1.0, hexc("9a6a3a"), light=0.3, dark=0.3)
+    c.outline(factor=-0.55)
+    for x, y in ((6, 10), (7, 11), (9, 12), (10, 10)):
+        c.set(x, y, hexc("d8a8ff"))
+    c.set(5, 7, hexc("ffffff"))
+
+
+@sprite("hexbane_talisman")
+def hexbane_talisman(c):
+    gold = hexc("e8b830")
+    for i in range(30):
+        a = math.pi * (1.05 + i / 29 * 0.9)
+        c.set(int(8 + math.cos(a) * 6.2), int(7.2 + math.sin(a) * 6.0), gold)
+    c.disc(8, 10.6, 3.8, gold, light=0.55, dark=0.5)
+    c.ellipse(8, 10.6, 2.6, 1.6, hexc("f4f4ea"), light=0.1, dark=0.1)
+    c.disc(8, 10.6, 1.1, hexc("2aa84a"), light=0.4, dark=0.4)
+    c.set(8, 10, hexc("0a2a10"))
+    c.outline(factor=-0.6)
+
+
+# ----------------------------------------------------------------------
+# Slime
+# ----------------------------------------------------------------------
+
+@sprite("royal_jelly")
+def royal_jelly(c):
+    jelly = hexc("8ad860", 220)
+    c.ellipse(8, 11, 6.0, 4.4, jelly, light=0.55, dark=0.4)
+    for x, y in ((5, 9), (6, 9), (10, 12)):
+        c.set(x, y, hexc("e0ffd0", 230))
+    c.outline(factor=-0.45)
+    gold = hexc("f2c230")
+    c.rows([
+        "o.o.o",
+        "ooooo",
+        "ooooo",
+    ], {"o": gold}, ox=6, oy=3)
+    c.set(6, 2, hexc("ffe88a"))
+    c.set(8, 2, hexc("e02040"))
+    c.set(10, 2, hexc("ffe88a"))
+
+
+@sprite("jellyhammer")
+def jellyhammer(c):
+    c.line(1.6, 14.4, 8.6, 7.4, hexc("6a4a2e"), width=1.6)
+    jelly = hexc("6cc84a", 230)
+    for y in range(16):
+        for x in range(16):
+            u = (x + 0.5 - 10.4) * 0.707 + (y + 0.5 - 5.0) * 0.707
+            v = -(x + 0.5 - 10.4) * 0.707 + (y + 0.5 - 5.0) * 0.707
+            if abs(u) <= 2.6 and abs(v) <= 4.4:
+                c.set(x, y, shade(jelly, -0.2 * u / 2.6 - 0.25 * v / 4.4))
+    c.outline(factor=-0.5)
+    c.disc(10.4, 5.0, 1.2, hexc("3a8a2a", 230), light=0.3, dark=0.3)
+    c.set(9, 3, hexc("e0ffd0"))
+
+
+# ----------------------------------------------------------------------
 # Particles
 # ----------------------------------------------------------------------
+
+@sprite("icicle")
+def icicle(c):
+    ice = hexc("bfe8ff", 230)
+    for y in range(16):
+        half = 3.0 * (1 - y / 15.5)
+        for x in range(16):
+            if abs(x + 0.5 - 8) <= half:
+                c.set(x, y, shade(ice, 0.3 if x < 8 else -0.2))
+    c.outline(factor=-0.35)
+    c.line(7, 1, 7.6, 10, hexc("ffffff", 230), width=0.6)
+
+
+@sprite("paw", 8)
+def paw(c):
+    d = hexc("2a2030", 200)
+    c.ellipse(4, 5, 2.0, 1.6, d, light=0, dark=0)
+    for x, y in ((1, 2), (3, 1), (5, 1), (7, 2)):
+        c.set(x, y, d)
+
+
+@sprite("egg_sac")
+def egg_sac(c):
+    sac = hexc("e8e2cc")
+    for y in range(16):
+        for x in range(16):
+            n = ((x * 5 + y * 3) % 7) / 7.0
+            c.set(x, y, shade(sac, (n - 0.5) * 0.25))
+    for i in range(0, 16, 4):
+        c.line(i, 0, 15 - i, 15, hexc("ffffff", 180), width=0.6)
+    for x, y in ((4, 5), (10, 4), (7, 9), (12, 11), (3, 12)):
+        c.disc(x, y, 1.2, hexc("6a5a40"), light=0.2, dark=0.2)
+
+
+@sprite("great_arrow")
+def great_arrow(c):
+    c.line(2.0, 14.0, 12.0, 4.0, hexc("ece2c6"), width=1.6)
+    head = hexc("f8f4e8")
+    for y in range(16):
+        for x in range(16):
+            u = (x + 0.5 - 12.6) * 0.707 - (y + 0.5 - 3.4) * 0.707
+            v = (x + 0.5 - 12.6) * 0.707 + (y + 0.5 - 3.4) * 0.707
+            if -3.2 <= u <= 0.6 and abs(v) <= (u + 3.2) * 0.7:
+                c.set(x, y, shade(head, 0.2 if v < 0 else -0.25))
+    for fx, fy in ((1.0, 12.0), (4.0, 15.0)):
+        c.line(3.0, 13.0, fx, fy, hexc("c02020"), width=1.2)
+    c.outline_outer(factor=-0.6)
+
+
+@sprite("silk", 8)
+def silk(c):
+    w = hexc("ffffff", 220)
+    c.disc(4, 4, 1.6, w, light=0, dark=0)
+    c.set(4, 4, hexc("ffffff"))
+
 
 @sprite("star", 8)
 def star(c):

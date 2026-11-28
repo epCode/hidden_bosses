@@ -1,4 +1,5 @@
 -- Rewards. Each boss drops one "power" item and one "helper" item.
+-- The bosses added later keep theirs in src/rewards/<boss>.lua.
 --   Cow:       Behemoth Horn (party buff)        Everflowing Milk Bucket
 --   Mooshroom: Spore Bomb (poison cloud)         Sporemother's Stew
 --   Sheep:     Ramhorn Maul (heavy weapon, dash) Golden Fleece (no fall damage)
@@ -88,6 +89,69 @@ function hb.carries(player, itemname)
 	return inv:contains_item("main", itemname) or inv:contains_item("offhand", itemname)
 end
 
+-- Rewards each player carried at the last scan (every 0.5 s). Hooks that
+-- run often (mob targeting) read this instead of the inventory.
+local carrying = {}
+
+local function scan_carried(player)
+	local set = {}
+	local inv = player:get_inventory()
+	for _, list in ipairs({"main", "offhand"}) do
+		for _, stack in ipairs(inv:get_list(list) or {}) do
+			local name = stack:get_name()
+			if name ~= "" and core.get_item_group(name, "hb_reward") > 0 then
+				set[name] = true
+			end
+		end
+	end
+	carrying[player:get_player_name()] = set
+end
+
+function hb.carrying(player, itemname)
+	local set = carrying[player:get_player_name()]
+	return set ~= nil and set[itemname] == true
+end
+
+core.register_on_leaveplayer(function(player)
+	carrying[player:get_player_name()] = nil
+end)
+
+-- Weapons with an effect on hit: fn(player, target, damage) runs after
+-- the player's melee blow lands on a mob or another player.
+local weapon_hits = {}
+
+function hb.on_weapon_hit(itemname, fn)
+	weapon_hits[itemname] = fn
+end
+
+local function weapon_hit(player, target, damage)
+	local fn = weapon_hits[player:get_wielded_item():get_name()]
+	if fn and target:is_valid() then
+		fn(player, target, damage)
+	end
+end
+
+mcl_damage.register_on_damage(function(obj, damage, reason)
+	local p = reason and reason.direct
+	if reason.type == "player" and p and p:is_player() and reason.source == p and obj ~= p then
+		weapon_hit(p, obj, damage)
+	end
+end)
+
+mcl_damage.register_on_death(function(obj, reason)
+	local p = reason and reason.direct
+	if reason and reason.type == "player" and p and p:is_player() and reason.source == p
+		and obj ~= p and not obj:is_player() then
+		weapon_hit(p, obj, 0)
+	end
+end)
+
+core.register_on_punchplayer(function(target, hitter, _, _, _, damage)
+	if hitter and hitter:is_player() and hitter ~= target and (damage or 0) > 0 then
+		weapon_hit(hitter, target, damage)
+	end
+end)
+
 local charm_physics = {
 	-- item -> {attribute = factor}
 	[M .. "lucky_foot"] = {jump = 1.4, speed = 1.08},
@@ -157,6 +221,7 @@ core.register_globalstep(function(dtime)
 	end
 	timer = 0
 	for _, player in ipairs(core.get_connected_players()) do
+		scan_carried(player)
 		update_charm_physics(player)
 		refresh_charges(player)
 	end
@@ -866,4 +931,33 @@ core.register_craftitem(M .. "saddlebag", {
 	end,
 })
 
+-- Shared with src/rewards/*.lua.
 hb.start_recharge = start_recharge
+hb.cooling_down = cooling_down
+hb.rechargeable = rechargeable
+hb.charm_physics = charm_physics
+hb.item_tex = tex
+hb.item_tt = tt
+hb.throw_item = throw
+
+-- on_use, on_secondary_use and on_place that all run `fn` (on_place
+-- still opens chests and other right-clickable nodes first).
+function hb.use_handlers(fn)
+	return fn, fn, function(itemstack, user, pointed)
+		local rc = mcl_util.call_on_rightclick(itemstack, user, pointed)
+		return rc or fn(itemstack, user, pointed)
+	end
+end
+
+-- Recharge message and creative check in one: true when the item may
+-- be used now.
+function hb.ready_to_use(itemstack, user)
+	return user and user:is_player() and not cooling_down(user, itemstack)
+end
+
+function hb.recharge(itemstack, user, seconds)
+	if not core.is_creative_enabled(user:get_player_name()) then
+		start_recharge(itemstack, seconds)
+	end
+	return itemstack
+end

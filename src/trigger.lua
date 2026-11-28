@@ -1,5 +1,5 @@
--- Hooks the passive animals: the first time a player hurts one, roll
--- whether it is secretly a boss. If it is, the blow is cancelled and the
+-- Hooks the animals and hostile mobs that have a boss: the first time a
+-- player hurts one, roll whether it is secretly a boss. If it is, the blow is cancelled and the
 -- animal is swapped for its boss, which then grows out of it.
 
 local hb = mcla_hidden_bosses
@@ -45,7 +45,9 @@ end
 -- Rolls once per animal; the answer is saved with the animal.
 function hb.is_hidden_boss(self)
 	if self._hb_hidden == nil then
-		self._hb_hidden = random() < hb.settings.chance
+		local spec = hb.registered_bosses[hb.animal_to_boss[self.name] or ""]
+		local chance = spec and spec.hostile and hb.settings.hostile_chance or hb.settings.chance
+		self._hb_hidden = random() < chance
 	end
 	return self._hb_hidden
 end

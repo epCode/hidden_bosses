@@ -1,4 +1,4 @@
--- The Cluckening (chicken).
+-- Henrietta Squallbeak (chicken).
 -- Fights: takes to the sky, circling and bombing the target with eggs
 -- that hatch feral chicks, then screeches and dive-bombs. On the ground
 -- it pecks and blasts players away with a feather storm.
@@ -70,7 +70,7 @@ local skyborne = {
 		self:set_animation("flap")
 		hb.sound("mobs_mc_chicken_buck", pos, 1.5, 0.4, 64)
 		for _, player in ipairs(hb.players_near(pos, 40)) do
-			hb.hint(player, "chicken_sky", S("The Cluckening takes to the sky! Shoot it down!"))
+			hb.hint(player, "chicken_sky", S("Henrietta takes to the sky! Shoot her down!"))
 		end
 	end,
 	step = function(self, a, dtime, pos, target)
@@ -138,7 +138,7 @@ local skyborne = {
 					hb.hurt(obj, 10 * math.max(0.4, 1 - vector.distance(obj:get_pos(), pos) / radius), self.object)
 					hb.knockback(obj, pos, 10, 7)
 				end
-				hb.stun(self, 2.5, S("The Cluckening crash-lands, dazed!"))
+				hb.stun(self, 2.5, S("Henrietta crash-lands, dazed!"))
 				return true
 			end
 			return false
@@ -185,8 +185,8 @@ local feather_storm = {
 
 hb.register_boss("chicken", {
 	animal = "mobs_mc:chicken",
-	title = S("The Cluckening"),
-	subtitle = S("The sky belongs to it now."),
+	title = S("Henrietta Squallbeak"),
+	subtitle = S("Which came first? She did."),
 	hint = S("Feathers soften your blows... shoot it out of the sky, then strike while it's dazed!"),
 	bar_color = "yellow",
 	egg_colors = {"#a1a1a1", "#ff0000"},
@@ -232,7 +232,7 @@ hb.register_boss("chicken", {
 			hb.end_ability(self, true)
 			hb.release(self)
 			hb.burst(pos, {texture = FEATHER, amount = 40, radius = self._hb_half, speed = 5, up = 3, size = 3})
-			hb.stun(self, 6, S("Wings clipped! The Cluckening crashes down!"))
+			hb.stun(self, 6, S("Wings clipped! Henrietta crashes down!"))
 		end
 		return false
 	end,

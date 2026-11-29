@@ -1,9 +1,10 @@
--- The Frostmaw (polar bear).
--- Fights: breathes a freezing cone that slows, sends a wave of ice
--- spikes along the ground, and when enraged calls down a storm of
--- icicles. It turns slowly.
--- Weakness: its frozen hide covers its front (30% damage); blows from
--- behind hit for 220%, and four quick ones stagger it (3.5 s, 220%).
+-- Wintergrump the Shiverbear (polar bear).
+-- Fights: digs in and flings a spray of snow that freezes and slows,
+-- slams the ice so a line of broken chunks heaves up toward you, and when
+-- enraged lobs chunks of packed ice high into the air to rain down. It
+-- turns slowly.
+-- Weakness: its thick hide and fat guard its front (30% damage); blows
+-- from behind hit for 220%, and four quick ones stagger it (3.5 s, 220%).
 
 local hb = mcla_hidden_bosses
 local S = hb.S
@@ -12,7 +13,6 @@ local M = hb.modname .. ":"
 local SNOW = "weather_pack_snow_snowflake1.png"
 local SNOW2 = "weather_pack_snow_snowflake2.png"
 local ICE = "mcl_core_ice_packed.png"
-local ICICLE = "mcla_hidden_bosses_icicle.png"
 
 local function turn_rate(self)
 	return self._hb_phase >= 2 and 2.0 or 1.4
@@ -29,19 +29,10 @@ local function from_behind(self, reason)
 	return facing.x * to.x + facing.z * to.z < -0.3
 end
 
-local function freeze_water(center, radius)
-	local c = vector.round(center)
-	local found = core.find_nodes_in_area_under_air(vector.offset(c, -radius, -2, -radius),
-		vector.offset(c, radius, 1, radius), "mcl_core:water_source")
-	for i = 1, math.min(#found, 24) do
-		if not core.is_protected(found[i], "") then
-			core.set_node(found[i], {name = "mcl_core:frosted_ice_0"})
-		end
-	end
-end
-
-local frost_breath = {
-	name = "frost_breath",
+-- Flings snow from its front paws, like a dog digging: powder snow
+-- freezes whoever it buries.
+local snow_spray = {
+	name = "snow_spray",
 	cooldown = 9,
 	range = {0, 12},
 	weight = 4,
@@ -61,20 +52,23 @@ local frost_breath = {
 		if a.t < 0.6 then
 			return false
 		end
-		local mouth = hb.mouth_pos(self, pos, 0.6)
+		local mouth = hb.mouth_pos(self, pos, 0.15)
 		d.fx = (d.fx or 0) - dtime
 		if d.fx <= 0 then
 			d.fx = 0.1
 			core.add_particlespawner({
 				amount = 14, time = 0.1,
 				pos = {min = vector.offset(mouth, -0.3, -0.3, -0.3), max = vector.offset(mouth, 0.3, 0.3, 0.3)},
-				vel = {min = vector.new(d.dir.x * 9 - 2.5, -1.5, d.dir.z * 9 - 2.5),
-					max = vector.new(d.dir.x * 13 + 2.5, 1, d.dir.z * 13 + 2.5)},
+				vel = {min = vector.new(d.dir.x * 9 - 2.5, 2, d.dir.z * 9 - 2.5),
+					max = vector.new(d.dir.x * 13 + 2.5, 6, d.dir.z * 13 + 2.5)},
+				acc = vector.new(0, -9, 0),
 				exptime = {min = 0.6, max = 0.9},
 				size = {min = 2, max = 4},
 				texture = math.random() < 0.5 and SNOW or SNOW2,
-				glow = 4,
 			})
+			if math.floor(a.t * 10) % 3 == 0 then
+				hb.sound("pedology_snow_soft_footstep", mouth, 1, 0.6, 24)
+			end
 		end
 		d.tick = (d.tick or 0) - dtime
 		if d.tick <= 0 then
@@ -85,7 +79,6 @@ local frost_breath = {
 					hb.effect(obj, "slowness", 2, 3)
 				end
 			end
-			freeze_water(vector.add(mouth, vector.multiply(d.dir, 5)), 3)
 		end
 		return a.t > 3.4
 	end,
@@ -135,12 +128,13 @@ local glacier_slam = {
 	end,
 }
 
-hb.register_projectile("icicle", {
-	visual = "sprite",
-	textures = {ICICLE},
-	visual_size = {x = 0.6, y = 1.2},
+hb.register_projectile("ice_chunk", {
+	visual = "wielditem",
+	textures = {"mcl_core:packed_ice"},
+	visual_size = {x = 0.4, y = 0.4},
 	gravity = 24,
-	lifetime = 4,
+	lifetime = 5,
+	spin = 5,
 	on_hit_object = function(self, obj, pos)
 		hb.hurt(obj, 6, self.owner)
 		hb.effect(obj, "slowness", 2, 2)
@@ -155,8 +149,9 @@ hb.register_projectile("icicle", {
 	end,
 })
 
-local icicle_storm = {
-	name = "icicle_storm",
+-- Scoops up packed ice and lobs it high; the chunks rain down around you.
+local ice_toss = {
+	name = "ice_toss",
 	cooldown = 16,
 	range = {0, 30},
 	phase = 2,
@@ -165,7 +160,7 @@ local icicle_storm = {
 		hb.hold(self)
 		hb.sound("mobs_mc_bear_growl", pos, 2, 0.3, 64)
 		for _, player in ipairs(hb.players_near(pos, 40)) do
-			hb.actionbar(player, S("Icicles gather overhead!"), "aqua")
+			hb.actionbar(player, S("Wintergrump hurls ice into the air... look up!"), "aqua")
 		end
 	end,
 	step = function(self, a, dtime, pos, target)
@@ -179,9 +174,13 @@ local icicle_storm = {
 			d.next = 0.25
 			local tpos = target:get_pos()
 			local spot = vector.offset(tpos, (math.random() - 0.5) * 7, 0, (math.random() - 0.5) * 7)
-			local from = vector.offset(spot, 0, 14, 0)
-			hb.burst(from, {texture = SNOW, amount = 6, radius = 0.6, speed = 0.5, size = 2, life = 0.8, gravity = 0})
-			hb.launch("icicle", from, vector.new(0, -4, 0), self.object)
+			local from = hb.mouth_pos(self, pos, 0.5)
+			hb.burst(from, {texture = ICE, amount = 4, radius = 0.4, speed = 1, size = 2, life = 0.5})
+			-- A high lob that takes about 1.6 s to come down.
+			hb.launch("ice_chunk", from, hb.ballistic(from, spot, 1.6, 24), self.object)
+			if math.random() < 0.4 then
+				hb.sound("mobs_mc_bear_attack", pos, 1, 0.6, 32)
+			end
 		end
 		return a.t > 3.2
 	end,
@@ -189,9 +188,9 @@ local icicle_storm = {
 
 hb.register_boss("polar_bear", {
 	animal = "mobs_mc:polar_bear",
-	title = S("The Frostmaw"),
-	subtitle = S("The cold comes for you."),
-	hint = S("Its frozen hide shields its front... strike the Frostmaw from behind!"),
+	title = S("Wintergrump the Shiverbear"),
+	subtitle = S("It has been grumpy since the last thaw."),
+	hint = S("Its thick hide guards its front... get behind Wintergrump!"),
 	bar_color = "white",
 	egg_colors = {"#f2f2f2", "#7fc4ff"},
 	scale = 2.6,
@@ -208,7 +207,7 @@ hb.register_boss("polar_bear", {
 	roar = "mobs_mc_bear_growl",
 	roar_pitch = 0.35,
 	awaken_particle = SNOW,
-	abilities = {frost_breath, glacier_slam, icicle_storm},
+	abilities = {snow_spray, glacier_slam, ice_toss},
 	chase = function(self, rt, target, pos, dtime)
 		hb.steer_chase(self, rt, target, pos, dtime, turn_rate(self))
 	end,
@@ -231,7 +230,7 @@ hb.register_boss("polar_bear", {
 			rt.back_hits = {}
 			core.after(0, function()
 				if self.object:is_valid() and self._hb_state == "fight" then
-					hb.stun(self, 3.5, S("The Frostmaw staggers!"))
+					hb.stun(self, 3.5, S("Wintergrump staggers!"))
 				end
 			end)
 		elseif p then
@@ -245,7 +244,7 @@ hb.register_boss("polar_bear", {
 		{"mcl_core:packed_ice", 4, 8},
 	},
 	rewards = function()
-		return {M .. "frostwalker_pelt", M .. "frostbite_cleaver"}
+		return {M .. "frostwalker_pelt", M .. "bearclaw_cleaver"}
 	end,
 	xp = 130,
 })

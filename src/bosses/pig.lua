@@ -1,4 +1,4 @@
--- The Hog Tyrant (pig).
+-- Grubgulp the Bottomless (pig).
 -- Fights: belly flops that leap onto the target and blast a crater, mud
 -- spit that slows and blinds, and a squeal that calls feral piglets.
 -- Weakness: gluttony. It takes 35% damage, and it rushes to eat any food
@@ -77,7 +77,7 @@ local function devour(self, obj, pos)
 			radius = 0.6, speed = 4, up = 2, size = 3,
 		})
 		hb.sound("mobs_pig_angry", pos, 1.5, 0.4, 40)
-		hb.stun(self, 7, S("The Hog Tyrant gags on the foul food! Strike now!"))
+		hb.stun(self, 7, S("Grubgulp gags on the foul food! Strike now!"))
 		self._hb_sick = true
 		return
 	end
@@ -89,7 +89,7 @@ local function devour(self, obj, pos)
 	self:heal_mob(heal, maxhp)
 	hb.burst(mouth, {texture = "mcl_particles_bonemeal.png^[colorize:#ff9fb4:150", amount = 16, radius = 0.6, speed = 2, size = 2})
 	for _, player in ipairs(hb.players_near(pos, 32)) do
-		hb.actionbar(player, S("The Hog Tyrant devours the food and regains strength!"), "light_purple")
+		hb.actionbar(player, S("Grubgulp gobbles the food and gets its strength back!"), "light_purple")
 	end
 end
 
@@ -237,9 +237,9 @@ local squeal = {
 
 hb.register_boss("pig", {
 	animal = "mobs_mc:pig",
-	title = S("The Hog Tyrant"),
+	title = S("Grubgulp the Bottomless"),
 	subtitle = S("Its appetite has no bottom."),
-	hint = S("The Tyrant's gut is legendary... and indiscriminate. Feed it something foul."),
+	hint = S("Grubgulp will eat anything... feed it something foul."),
 	bar_color = "light_purple",
 	egg_colors = {"#f0a5a2", "#3f2a1a"},
 	scale = 3.6,

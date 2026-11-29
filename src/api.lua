@@ -1080,7 +1080,7 @@ local COPY_FIELDS = {
 	"head_swivel", "bone_eye_height", "head_eye_height", "horizontal_head_height",
 	"head_yaw", "head_yaw_offset", "head_pitch_multiplier", "curiosity",
 	"_head_rot_limit", "_head_pitch_offset", "head_bone_position",
-	"rotate", "_child_mesh", "_naked_texture", "harmed_by_heal",
+	"rotate", "_child_mesh", "_naked_texture",
 }
 
 -- spec fields:

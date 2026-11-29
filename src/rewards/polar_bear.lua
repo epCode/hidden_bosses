@@ -1,15 +1,15 @@
--- The Frostmaw's rewards: Frostwalker Pelt (water freezes under you, no
--- freezing damage), Frostbite Cleaver (slowing blade, frost breath).
+-- Wintergrump's rewards: Frostwalker Pelt (water freezes under you like
+-- Frost Walker boots, no freezing damage), Bearclaw Cleaver (a heavy
+-- blade that staggers, and hits twice as hard from behind).
 
 local hb = mcla_hidden_bosses
 local S = hb.S
 local M = hb.modname .. ":"
-local C = core.colorize
 local tex, tt = hb.item_tex, hb.item_tt
 
-local SNOW = "weather_pack_snow_snowflake1.png"
 local PELT = M .. "frostwalker_pelt"
-local CLEAVER = M .. "frostbite_cleaver"
+local CLEAVER = M .. "bearclaw_cleaver"
+core.register_alias(M .. "frostbite_cleaver", CLEAVER)
 
 ------------------------------------------------------------------------
 -- Frostwalker Pelt.
@@ -19,7 +19,7 @@ core.register_craftitem(PELT, {
 	description = S("Frostwalker Pelt") .. "\n"
 		.. tt(S("While carried: water freezes under your feet")) .. "\n"
 		.. tt(S("The cold can't hurt you")),
-	_doc_items_longdesc = S("The Frostmaw's thick white hide. Lakes freeze over to let its wearer pass."),
+	_doc_items_longdesc = S("Wintergrump's thick white pelt. It works like Frost Walker boots: water ices over where you step, and the cold can't get through."),
 	inventory_image = tex("frostwalker_pelt"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
@@ -72,50 +72,35 @@ mcl_damage.register_modifier(function(obj, damage, reason)
 end, 90)
 
 ------------------------------------------------------------------------
--- Frostbite Cleaver.
+-- Bearclaw Cleaver.
 ------------------------------------------------------------------------
 
-local function frost_breath(itemstack, user)
-	if not hb.ready_to_use(itemstack, user) then
-		return itemstack
+-- Is `attacker` behind `target` (outside the front half it faces)?
+local function behind(target, attacker)
+	local ent = target:get_luaentity()
+	local yaw
+	if target:is_player() then
+		yaw = target:get_look_horizontal()
+	elseif ent and ent.is_mob and ent.get_yaw then
+		yaw = ent:get_yaw()
+	else
+		yaw = target:get_yaw()
 	end
-	local eye = vector.offset(user:get_pos(), 0, user:get_properties().eye_height or 1.5, 0)
-	local look = user:get_look_dir()
-	local dir = vector.normalize(vector.new(look.x, 0, look.z))
-	core.add_particlespawner({
-		amount = 60, time = 0.4,
-		pos = {min = vector.offset(eye, -0.2, -0.3, -0.2), max = vector.offset(eye, 0.2, 0, 0.2)},
-		vel = {min = vector.new(look.x * 9 - 2, look.y * 9 - 1.5, look.z * 9 - 2),
-			max = vector.new(look.x * 13 + 2, look.y * 13 + 1, look.z * 13 + 2)},
-		exptime = {min = 0.4, max = 0.7},
-		size = {min = 1.5, max = 3},
-		texture = SNOW,
-		glow = 4,
-	})
-	hb.sound("mobs_mc_bear_growl", user, 0.6, 1.4, 16)
-	for _, obj in ipairs(hb.victims_near(eye, 8, user, true)) do
-		if hb.in_cone(eye, dir, obj:get_pos(), math.rad(32), 8) and obj ~= user then
-			hb.hurt(obj, 4, user, "freeze")
-			hb.effect(obj, "slowness", 3, 4)
-			if mcl_burning.is_burning(obj) then
-				mcl_burning.extinguish(obj)
-			end
-		end
+	if not yaw then
+		return false
 	end
-	freeze_around(vector.add(user:get_pos(), vector.multiply(dir, 4)), 3)
-	return hb.recharge(itemstack, user, 8)
+	local facing = hb.yaw_to_dir(yaw)
+	local to = hb.hdir(target:get_pos(), attacker:get_pos())
+	return facing.x * to.x + facing.z * to.z < -0.3
 end
 
-local _, on_secondary_use, on_place = hb.use_handlers(frost_breath)
-
 core.register_tool(CLEAVER, {
-	description = S("Frostbite Cleaver") .. "\n"
+	description = S("Bearclaw Cleaver") .. "\n"
 		.. tt(S("Hits slow what they strike")) .. "\n"
-		.. tt(S("Place key: breathe a cone of frost")) .. "\n"
-		.. C("#aaaaaa", S("Frost breath recharges in 8 seconds")),
-	_doc_items_longdesc = S("Forged around one of the Frostmaw's claws. Its edge is colder than ice."),
-	inventory_image = tex("frostbite_cleaver"),
-	wield_image = tex("frostbite_cleaver"),
+		.. tt(S("Hits from behind deal double damage")),
+	_doc_items_longdesc = S("A heavy cleaver set with one of Wintergrump's claws. It taught you the hard way where to stand."),
+	inventory_image = tex("bearclaw_cleaver"),
+	wield_image = tex("bearclaw_cleaver"),
 	wield_scale = mcl_vars.tool_wield_scale,
 	stack_max = 1,
 	groups = {weapon = 1, tool = 1, enchantability = 10, hb_reward = 1},
@@ -123,18 +108,20 @@ core.register_tool(CLEAVER, {
 		full_punch_interval = 1.0,
 		max_drop_level = 5,
 		damage_groups = {fleshy = 9},
-		punch_attack_uses = 0,
+		punch_attack_uses = 1800,
 	},
 	_mcl_toollike_wield = true,
-	on_secondary_use = on_secondary_use,
-	on_place = on_place,
 })
-hb.rechargeable[CLEAVER] = true
 
-hb.on_weapon_hit(CLEAVER, function(_, target)
+hb.on_weapon_hit(CLEAVER, function(player, target, damage)
 	hb.effect(target, "slowness", 2, 3)
-	local p = target:get_pos()
-	if p then
-		hb.burst(vector.offset(p, 0, 1, 0), {texture = SNOW, amount = 8, radius = 0.5, speed = 1.5, size = 2, life = 0.8})
+	if damage > 0 and behind(target, player) then
+		hb.bonus_hit(player, target, damage)
+		hb.sound("default_punch", target:get_pos(), 1, 0.6, 16)
+		local p = target:is_valid() and target:get_pos()
+		if p then
+			hb.burst(vector.offset(p, 0, 1, 0), {texture = "mcl_particles_crit.png", amount = 10, radius = 0.5, speed = 2, size = 2, life = 0.6})
+		end
+		hb.actionbar(player, S("From behind!"), "green")
 	end
 end)

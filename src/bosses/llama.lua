@@ -1,9 +1,9 @@
--- The Spitting Despot (llama).
+-- Gobsnoot the Haughty (llama).
 -- Fights: rapid spit volleys, a slow homing Great Gob that sickens and
 -- slows whoever it hits, kicks, and (enraged) a caravan of biting crias.
 -- Weakness: its woolly bulk takes only 25% damage. But the Great Gob can
 -- be sent back: punch it or block it with a raised shield and it flies
--- home. A returned gob hits the Despot for heavy damage and leaves it
+-- home. A returned gob hits Gobsnoot for heavy damage and leaves it
 -- choking (stunned, taking 250%).
 
 local hb = mcla_hidden_bosses
@@ -19,7 +19,7 @@ end
 
 local CRIA = hb.register_minion("despot_cria", {
 	animal = "mobs_mc:llama",
-	description = S("Despot's Cria"),
+	description = S("Gobsnoot's Cria"),
 	scale = 0.5,
 	hp = 10,
 	damage = 3,
@@ -82,7 +82,7 @@ hb.register_projectile("great_gob", {
 		local vel = self.object:get_velocity()
 		if self.deflected then
 			if boss then
-				-- Home in on the Despot.
+				-- Home in on Gobsnoot.
 				local bent = boss:get_luaentity()
 				local aim = vector.offset(boss:get_pos(), 0, bent and bent.collisionbox[5] * 0.6 or 1.5, 0)
 				local want = vector.multiply(vector.direction(pos, aim), 20)
@@ -136,7 +136,7 @@ hb.register_projectile("great_gob", {
 				hb.burst(pos, {texture = GOB, amount = 40, radius = 0.8, speed = 5, size = 3})
 				hb.sound("watersplash", pos, 1.5, 0.5, 32)
 				if ent._hb_state == "fight" then
-					hb.stun(ent, 4, S("The Despot chokes on its own spit! Strike now!"))
+					hb.stun(ent, 4, S("Gobsnoot chokes on its own spit! Strike now!"))
 				end
 				return true
 			end
@@ -250,7 +250,7 @@ end
 
 hb.register_boss("llama", {
 	animal = "mobs_mc:llama",
-	title = S("The Spitting Despot"),
+	title = S("Gobsnoot the Haughty"),
 	subtitle = S("It does not take kindly to being touched."),
 	hint = S("Your blows sink into its wool... give it a taste of its own spit!"),
 	bar_color = "dark_purple",

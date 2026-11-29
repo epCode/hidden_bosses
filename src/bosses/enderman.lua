@@ -1,21 +1,23 @@
--- The Voidwalker (enderman).
--- Fights: blinks behind you and strikes, rips up blocks and hurls them,
--- and stares: anyone who meets its gaze is blinded and hurt. When enraged
--- it calls endermites. Arrows never touch it; it blinks away from them.
--- Weakness: water. Rain and water burn it (4x), stepping into water soaks
--- it (stunned 3 s) and a splash of water (splash water bottle) staggers
--- it for 4 s.
+-- Gogglestare the Lanky (enderman).
+-- Fights: teleports behind you and strikes, rips up blocks and hurls
+-- them, and stares: like any enderman, meet its eyes and it shrieks,
+-- teleports to you and lashes out (a carved pumpkin on your head keeps
+-- you safe). When enraged it calls endermites. Arrows never touch it; it
+-- teleports away from them.
+-- Weakness: water, as for every enderman. Rain and water hurt it (4x),
+-- stepping into water soaks it (stunned 3 s) and a splash of water
+-- (splash water bottle) staggers it for 4 s.
 
 local hb = mcla_hidden_bosses
 local S = hb.S
 local M = hb.modname .. ":"
 
-local VOID = "mcl_portals_particle%d.png"
+local PORTAL = "mcl_portals_particle%d.png"
 local TELEPORT = "mcl_particles_teleport.png"
 
-local MITE = hb.register_minion("voidmite", {
+local MITE = hb.register_minion("endermite", {
 	animal = "mobs_mc:endermite",
-	description = S("Voidmite"),
+	description = S("Endermite"),
 	scale = 1.2,
 	hp = 4,
 	damage = 2,
@@ -24,30 +26,17 @@ local MITE = hb.register_minion("voidmite", {
 	pitch = 0.9,
 })
 
-local function void_tex()
-	return VOID:format(math.random(1, 5))
+-- The purple specks every enderman gives off.
+local function portal_tex()
+	return PORTAL:format(math.random(1, 5))
 end
 
 local function poof(pos, self)
-	hb.burst(pos, {texture = void_tex(), amount = 30, radius = self._hb_half, y1 = self.collisionbox[5],
+	hb.burst(pos, {texture = portal_tex(), amount = 30, radius = self._hb_half, y1 = self.collisionbox[5],
 		speed = 1.5, size = 3, glow = 10, gravity = 0})
 end
 
--- A spot near `around` where the boss can stand: free above solid ground.
-local function find_stand(around)
-	local base = vector.round(around)
-	for dy = 3, -4, -1 do
-		local p = vector.offset(base, 0, dy, 0)
-		local below = core.get_node_or_nil(vector.offset(p, 0, -1, 0))
-		local here = core.get_node_or_nil(p)
-		local up = core.get_node_or_nil(vector.offset(p, 0, 1, 0))
-		if below and here and up and hb.solid(below) and not hb.solid(here) and not hb.solid(up)
-			and core.get_item_group(here.name, "liquid") == 0 then
-			return vector.offset(p, 0, -0.5, 0)
-		end
-	end
-	return nil
-end
+local find_stand = hb.find_stand
 
 local function teleport(self, to)
 	local from = self.object:get_pos()
@@ -209,17 +198,26 @@ local function looking_at(player, point)
 	return vector.dot(player:get_look_dir(), vector.divide(to, len)) > 0.9
 end
 
-local void_gaze = {
-	name = "void_gaze",
+local function wears_pumpkin(player)
+	local inv = player:get_inventory()
+	local stack = inv and inv:get_stack("armor", 2)
+	return stack ~= nil and stack:get_name() == "mcl_farming:pumpkin_face"
+end
+
+-- It stands and stares. Whoever meets its eyes (without a carved pumpkin
+-- on) provokes it: it shrieks, teleports in front of them and strikes.
+local stare_down = {
+	name = "stare_down",
 	cooldown = 14,
 	range = {0, 30},
 	weight = 2,
-	max_time = 3,
+	max_time = 4,
 	start = function(self, a, target, pos)
 		hb.hold(self)
 		hb.sound("mobs_mc_enderman_random", pos, 2, 0.3, 64)
 		for _, player in ipairs(hb.players_near(pos, 40)) do
 			hb.actionbar(player, S("Don't look at it!"), "light_purple")
+			hb.hint(player, "enderman_pumpkin", S("A carved pumpkin on your head lets you meet its eyes safely."))
 		end
 	end,
 	step = function(self, a, dtime, pos)
@@ -228,21 +226,46 @@ local void_gaze = {
 		local d = a.data
 		d.fx = (d.fx or 0) - dtime
 		if d.fx <= 0 then
-			d.fx = 0.1
-			hb.burst(eye, {texture = void_tex(), amount = 6, radius = 0.6, speed = 2, size = 3, glow = 14, gravity = 0})
+			d.fx = 0.15
+			hb.burst(eye, {texture = portal_tex(), amount = 4, radius = 0.6, speed = 1, size = 2, glow = 10, gravity = 0})
 		end
-		d.tick = (d.tick or 0.5) - dtime
-		if d.tick <= 0 then
-			d.tick = 0.4
-			for _, player in ipairs(hb.players_near(pos, 30)) do
-				if looking_at(player, eye) then
-					hb.hurt(player, 2, self.object, "magic")
-					hb.effect(player, "darkness", 1, 3)
-					hb.effect(player, "nausea", 1, 3)
+		if not d.victim then
+			d.tick = (d.tick or 0.3) - dtime
+			if d.tick <= 0 then
+				d.tick = 0.2
+				for _, player in ipairs(hb.players_near(pos, 30)) do
+					if not hb.untouchable(player) and not wears_pumpkin(player) and looking_at(player, eye)
+						and core.line_of_sight(eye, vector.offset(player:get_pos(), 0, 1.5, 0)) then
+						d.victim = player
+						d.t0 = a.t
+						hb.sound("mobs_mc_enderman_random", pos, 2.5, 1.3, 64)
+						local ppos = player:get_pos()
+						local spot = find_stand(vector.add(ppos, vector.multiply(hb.hdir(ppos, pos), self._hb_half + 1.5)))
+						if spot then
+							teleport(self, spot)
+						end
+						break
+					end
 				end
 			end
+			return a.t > 2.4
 		end
-		return a.t > 2.4
+		local victim = d.victim
+		if not victim:is_valid() then
+			return true
+		end
+		local vpos = victim:get_pos()
+		local here = self.object:get_pos()
+		hb.face(self, vpos)
+		if a.t - d.t0 > 0.35 and not d.hit then
+			d.hit = true
+			self:set_animation("attack")
+			if hb.edge_dist(self, here, vpos) < (self._hb_spec.reach or 2) + 1.5 then
+				hb.hurt(victim, 9, self.object)
+				hb.knockback(victim, here, 9, 5)
+			end
+		end
+		return a.t - d.t0 > 0.8
 	end,
 }
 
@@ -275,7 +298,7 @@ local function soak(self, label)
 	core.after(0, function()
 		if self.object:is_valid() and self._hb_state == "fight" then
 			hb.stun(self, label == "splash" and 4 or 3,
-				label == "splash" and S("Drenched! The Voidwalker staggers!") or S("Soaked! The Voidwalker shudders!"))
+				label == "splash" and S("Drenched! Gogglestare staggers!") or S("Soaked! Gogglestare shudders!"))
 		end
 	end)
 end
@@ -284,9 +307,9 @@ hb.register_boss("enderman", {
 	animal = "mobs_mc:enderman",
 	hostile = true,
 	water_sensitive = true,
-	title = S("The Voidwalker"),
+	title = S("Gogglestare the Lanky"),
 	subtitle = S("Don't meet its eyes."),
-	hint = S("It slips through your attacks... water burns the Voidwalker!"),
+	hint = S("It slips away from your attacks... water hurts Gogglestare!"),
 	bar_color = "dark_purple",
 	egg_colors = {"#252525", "#d040ff"},
 	scale = 2.0,
@@ -302,7 +325,7 @@ hb.register_boss("enderman", {
 	roar = "mobs_mc_enderman_random",
 	roar_pitch = 0.3,
 	awaken_particle = TELEPORT,
-	abilities = {blink_strike, block_hurl, void_gaze, mites},
+	abilities = {blink_strike, block_hurl, stare_down, mites},
 	on_melee = function(self)
 		self:set_animation("attack")
 	end,
@@ -322,7 +345,7 @@ hb.register_boss("enderman", {
 			end
 			local p = hb.reason_player(reason)
 			if p then
-				hb.hint(p, "enderman_arrow", S("It blinks away from your arrows... try water!"))
+				hb.hint(p, "enderman_arrow", S("It teleports away from your arrows... try water!"))
 			end
 			return 0
 		end
@@ -353,7 +376,7 @@ hb.register_boss("enderman", {
 		{"mcl_end:chorus_fruit", 2, 5},
 	},
 	rewards = function()
-		return {M .. "void_pearl", M .. "phase_shard"}
+		return {M .. "lanky_pearl", M .. "ender_mitt"}
 	end,
 	xp = 140,
 })

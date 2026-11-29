@@ -6,7 +6,7 @@
 mcla_hidden_bosses_chance (Hidden boss chance) float 0.05 0 1
 
 #    Chance (0 to 1) that a monster (zombie, skeleton, creeper, spider,
-#    enderman, witch, slime) is secretly a boss. Lower than for animals
+#    enderman, slime) is secretly a boss. Lower than for animals
 #    because you fight far more monsters. 0 turns monster bosses off.
 mcla_hidden_bosses_hostile_chance (Hidden boss chance for monsters) float 0.02 0 1
 
@@ -53,21 +53,20 @@ mcla_hidden_bosses_announce (Announce boss defeats) bool true
 
 [Which bosses]
 
-mcla_hidden_bosses_enable_cow (Cow: The Bovine Behemoth) bool true
-mcla_hidden_bosses_enable_mooshroom (Mooshroom: The Sporemother) bool true
-mcla_hidden_bosses_enable_sheep (Sheep: The Woolly Wrath) bool true
-mcla_hidden_bosses_enable_pig (Pig: The Hog Tyrant) bool true
-mcla_hidden_bosses_enable_chicken (Chicken: The Cluckening) bool true
-mcla_hidden_bosses_enable_rabbit (Rabbit: King Thumper) bool true
-mcla_hidden_bosses_enable_horse (Horse, donkey and mule: Stormhoof) bool true
-mcla_hidden_bosses_enable_llama (Llama: The Spitting Despot) bool true
-mcla_hidden_bosses_enable_wolf (Wolf: Greyfang) bool true
-mcla_hidden_bosses_enable_polar_bear (Polar bear: The Frostmaw) bool true
-mcla_hidden_bosses_enable_cat (Cat and ocelot: The Prowler) bool true
-mcla_hidden_bosses_enable_zombie (Zombie and husk: The Rotting Colossus) bool true
-mcla_hidden_bosses_enable_skeleton (Skeleton and stray: The Bone Sovereign) bool true
-mcla_hidden_bosses_enable_creeper (Creeper: The Cataclysm) bool true
-mcla_hidden_bosses_enable_spider (Spider and cave spider: The Broodmother) bool true
-mcla_hidden_bosses_enable_enderman (Enderman: The Voidwalker) bool true
-mcla_hidden_bosses_enable_witch (Witch: Old Mother Hex) bool true
-mcla_hidden_bosses_enable_slime (Slime and magma cube: The Gelatinous and Molten Monarchs) bool true
+mcla_hidden_bosses_enable_cow (Cow: Bellowmoo the Unmilkable) bool true
+mcla_hidden_bosses_enable_mooshroom (Mooshroom: Dame Mumblecap) bool true
+mcla_hidden_bosses_enable_sheep (Sheep: Bramblewool the Unshorn) bool true
+mcla_hidden_bosses_enable_pig (Pig: Grubgulp the Bottomless) bool true
+mcla_hidden_bosses_enable_chicken (Chicken: Henrietta Squallbeak) bool true
+mcla_hidden_bosses_enable_rabbit (Rabbit: King Dunderthump) bool true
+mcla_hidden_bosses_enable_horse (Horse, donkey and mule: Thunderflank, Old Thunder-Ears, Muddleworth) bool true
+mcla_hidden_bosses_enable_llama (Llama: Gobsnoot the Haughty) bool true
+mcla_hidden_bosses_enable_wolf (Wolf: Old Snarlbuckle) bool true
+mcla_hidden_bosses_enable_polar_bear (Polar bear: Wintergrump the Shiverbear) bool true
+mcla_hidden_bosses_enable_cat (Cat and ocelot: Tabbitha and Mottle Pounceworth) bool true
+mcla_hidden_bosses_enable_zombie (Zombie and husk: Groanwallop the Lummox) bool true
+mcla_hidden_bosses_enable_skeleton (Skeleton and stray: Rattleshanks the Longbow) bool true
+mcla_hidden_bosses_enable_creeper (Creeper: Sizzlebottom the Unstable) bool true
+mcla_hidden_bosses_enable_spider (Spider and cave spider: Granny Skitterwick) bool true
+mcla_hidden_bosses_enable_enderman (Enderman: Gogglestare the Lanky) bool true
+mcla_hidden_bosses_enable_slime (Slime and magma cube: King Wobblegob and Queen Scaldgob) bool true

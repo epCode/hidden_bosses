@@ -1,4 +1,4 @@
--- The Cataclysm (creeper).
+-- Sizzlebottom the Unstable (creeper).
 -- Fights: swells up and detonates around itself, lobs sizzling powder
 -- kegs, and lets loose creeperlings that chase you and blow up. When
 -- enraged it becomes charged: bigger blasts, more creeperlings.
@@ -70,7 +70,7 @@ local detonate = {
 		hb.hold(self)
 		hb.sound("tnt_ignite", pos, 2, 0.5, 48)
 		for _, player in ipairs(hb.players_near(pos, 24)) do
-			hb.actionbar(player, S("The Cataclysm swells... run!"), "red")
+			hb.actionbar(player, S("Sizzlebottom swells... run!"), "red")
 		end
 	end,
 	step = function(self, a, dtime, pos)
@@ -202,7 +202,7 @@ hb.register_boss("creeper", {
 	animal = "mobs_mc:creeper",
 	hostile = true,
 	textures = SKIN,
-	title = S("The Cataclysm"),
+	title = S("Sizzlebottom the Unstable"),
 	subtitle = S("That's a very big creeper."),
 	hint = S("It shrugs off your blows... blast it! Lead its creeperlings back to it."),
 	bar_color = "green",
@@ -227,7 +227,7 @@ hb.register_boss("creeper", {
 			if src and src.name == CREEPERLING and not hb.stunned(self) then
 				core.after(0, function()
 					if self.object:is_valid() and self._hb_state == "fight" then
-						hb.stun(self, 4, S("Caught in the blast! The Cataclysm is stunned!"))
+						hb.stun(self, 4, S("Caught in the blast! Sizzlebottom is stunned!"))
 					end
 				end)
 			end

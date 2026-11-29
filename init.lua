@@ -66,7 +66,7 @@ local BOSSES = {
 	"cow", "mooshroom", "sheep", "pig", "chicken", "rabbit", "horse", "llama",
 	"wolf", "polar_bear", "cat",
 	-- Monsters.
-	"zombie", "skeleton", "creeper", "spider", "enderman", "witch", "slime",
+	"zombie", "skeleton", "creeper", "spider", "enderman", "slime",
 }
 
 -- Rewards first: they exist even when their boss is turned off.

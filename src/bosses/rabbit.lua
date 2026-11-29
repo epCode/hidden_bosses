@@ -1,4 +1,4 @@
--- King Thumper (rabbit).
+-- King Dunderthump (rabbit).
 -- Fights: chases in huge bounding hops, thumps the ground in quakes that
 -- only hit grounded players, and burrows: a mound of earth races toward
 -- the target and the King erupts beneath them. Enraged, it calls killer
@@ -158,7 +158,7 @@ local function erupt(self, pos, dazed)
 	hb.burst(pos, {texture = DIRT, amount = 50, radius = self._hb_half, speed = 6, up = 9, size = 3})
 	hb.sound("mobs_mc_zombie_door_break", pos, 1.2, 0.5, 40)
 	if dazed then
-		hb.stun(self, 5, S("Dug out! King Thumper is dazed!"))
+		hb.stun(self, 5, S("Dug out! King Dunderthump is dazed!"))
 		self.object:add_velocity(vector.new(0, 8, 0))
 		return
 	end
@@ -250,7 +250,7 @@ local warren = {
 
 hb.register_boss("rabbit", {
 	animal = "mobs_mc:rabbit",
-	title = S("King Thumper"),
+	title = S("King Dunderthump"),
 	subtitle = S("Something is moving under the meadow."),
 	hint = S("Your blows glance off its thick fur... when it burrows, dig it out with a shovel!"),
 	bar_color = "green",
@@ -291,7 +291,7 @@ hb.register_boss("rabbit", {
 		{"mcl_mobitems:rabbit_foot", 1, 2},
 	},
 	rewards = function()
-		return {M .. "burrow_claw", M .. "lucky_foot"}
+		return {M .. "burrow_claw", M .. "hind_foot"}
 	end,
 	xp = 120,
 })

@@ -1,4 +1,4 @@
--- The Gelatinous Monarch's rewards: Royal Jelly (heals, Jump Boost II
+-- King Wobblegob's rewards: Royal Jelly (heals, Jump Boost II
 -- and Slow Falling), Jellyhammer (hits bounce creatures high into the
 -- air).
 
@@ -13,7 +13,7 @@ local HAMMER = M .. "jellyhammer"
 core.register_craftitem(JELLY, {
 	description = S("Royal Jelly") .. "\n"
 		.. tt(S("Heals 5 hearts; Leaping II and Slow Falling (60 s)")),
-	_doc_items_longdesc = S("The Monarch's own royal jelly. It wobbles on the way down."),
+	_doc_items_longdesc = S("King Wobblegob's own royal jelly. It wobbles on the way down."),
 	inventory_image = tex("royal_jelly"),
 	stack_max = 16,
 	_mcl_saturation = 8,
@@ -27,7 +27,7 @@ core.register_craftitem(JELLY, {
 
 core.register_tool(HAMMER, {
 	description = S("Jellyhammer") .. "\n" .. tt(S("Hits bounce what they strike high into the air")),
-	_doc_items_longdesc = S("A mallet of the Monarch's toughest jelly. Whatever it hits goes boing."),
+	_doc_items_longdesc = S("A mallet of King Wobblegob's toughest jelly. Whatever it hits goes boing."),
 	inventory_image = tex("jellyhammer"),
 	wield_image = tex("jellyhammer"),
 	wield_scale = mcl_vars.tool_wield_scale,

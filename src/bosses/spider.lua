@@ -1,4 +1,4 @@
--- The Broodmother (spider, cave spider).
+-- Granny Skitterwick (spider, cave spider).
 -- Fights: spits webs that leave cobwebs where they land, leaps onto you,
 -- and lays egg sacs that hatch spiderlings unless you smash them. Its
 -- bite poisons.
@@ -200,7 +200,7 @@ hb.register_boss("spider", {
 	animal = "mobs_mc:spider",
 	also = {"mobs_mc:cave_spider"},
 	hostile = true,
-	title = S("The Broodmother"),
+	title = S("Granny Skitterwick"),
 	subtitle = S("Every web in the land leads back to her."),
 	hint = S("Its chitin turns your blade... spiders fear fire! Strike with a torch."),
 	bar_color = "red",
@@ -242,7 +242,7 @@ hb.register_boss("spider", {
 				rt.singes = {}
 				core.after(0, function()
 					if self.object:is_valid() and self._hb_state == "fight" then
-						hb.stun(self, 5, S("The Broodmother recoils from the flame!"))
+						hb.stun(self, 5, S("Granny Skitterwick recoils from the flame!"))
 					end
 				end)
 			end
@@ -258,7 +258,7 @@ hb.register_boss("spider", {
 		{"mcl_core:cobweb", 2, 4},
 	},
 	rewards = function()
-		return {M .. "silkline", M .. "wallcrawler_charm"}
+		return {M .. "silkline", M .. "wallcrawler_grips"}
 	end,
 	xp = 120,
 })

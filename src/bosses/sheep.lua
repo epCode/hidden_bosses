@@ -1,4 +1,4 @@
--- The Woolly Wrath (sheep).
+-- Bramblewool the Unshorn (sheep).
 -- Fights: ram charges with huge knockback, wool blocks hurled in arcs that
 -- pile up where they land, and grazing to regrow its coat. Enraged, it
 -- flashes through every colour and hurls more wool.
@@ -71,7 +71,7 @@ local function lose_wool(self, n, who)
 	hb.fling_items(pos, {ItemStack(wool_item(self) .. " " .. math.random(2, 3) * (before - self._hb_wool))})
 	update_coat(self)
 	self:mob_sound("damage")
-	local msg = self._hb_wool == 0 and S("The Woolly Wrath is shorn bare! Strike now!")
+	local msg = self._hb_wool == 0 and S("Bramblewool is shorn bare! Strike now!")
 		or S("Sheared! @1 of @2 wool layers left.", self._hb_wool, MAX_WOOL)
 	for _, player in ipairs(hb.players_near(pos, 40)) do
 		hb.actionbar(player, msg, self._hb_wool == 0 and "green" or "yellow")
@@ -222,7 +222,7 @@ local graze = {
 
 hb.register_boss("sheep", {
 	animal = "mobs_mc:sheep",
-	title = S("The Woolly Wrath"),
+	title = S("Bramblewool the Unshorn"),
 	subtitle = S("Four coats of wool and a temper to match."),
 	hint = S("Its wool swallows your blows... shear it off!"),
 	bar_color = "yellow",

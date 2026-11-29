@@ -1,10 +1,12 @@
--- The Prowler (cat) and the Jungle Prowler (ocelot).
--- Fights: vanishes and stalks round behind you, then pounces; claws in
--- quick flurries; yowls to blind you; when enraged, calls feral kittens.
+-- Tabbitha Pounceworth (cat) and Mottle Pounceworth (ocelot).
+-- Fights: slinks off low and quiet to circle round behind you, then
+-- pounces; claws in quick flurries; hisses so fiercely you stagger back,
+-- frozen; when enraged, calls feral kittens.
 -- Its nimble dodging turns most blows aside (35% damage).
 -- Weakness: a cat can't resist a fishing bobber. Cast your line at it,
 -- or let the bobber float in water nearby, and it stops to play:
--- distracted for 5 s, taking 250%. Hitting it while it stalks unmasks it.
+-- distracted for 5 s, taking 250%. Catch it while it stalks and it
+-- startles.
 
 local hb = mcla_hidden_bosses
 local S = hb.S
@@ -26,16 +28,17 @@ local KITTEN = hb.register_minion("feral_kitten", {
 	textures = {{"mobs_mc_cat_black.png"}},
 })
 
-local function set_hidden(self, hidden)
-	self._hb_stalking = hidden or nil
-	self.object:set_properties({is_visible = not hidden, makes_footstep_sound = not hidden})
+-- Stalking: low, slow and silent.
+local function set_stalking(self, on)
+	self._hb_stalking = on or nil
+	self.object:set_properties({makes_footstep_sound = not on})
 end
 
 local function play_with(self, label)
 	local rt = hb.rt(self)
 	rt.bobber_cd = 12
 	self._hb_playing = true
-	hb.stun(self, 5, label or S("The Prowler can't resist the bobber!"))
+	hb.stun(self, 5, label or S("@1 can't resist the bobber!", self._hb_spec.short))
 end
 
 -- A bobber in water: run over and pounce on it.
@@ -49,7 +52,7 @@ local chase_bobber = {
 	end,
 	start = function(self, a, target, pos)
 		a.data.bobber = hb.rt(self).bobber
-		set_hidden(self, false)
+		set_stalking(self, false)
 		hb.sound("mobs_mc_cat_idle", pos, 1.5, 0.5, 32)
 	end,
 	step = function(self, a, dtime, pos)
@@ -78,11 +81,10 @@ local stalk = {
 	weight = 4,
 	max_time = 7,
 	start = function(self, a, target, pos)
-		set_hidden(self, true)
-		hb.sound("mobs_mc_cat_hiss", pos, 1, 0.5, 24)
-		hb.burst(pos, {texture = "mcl_particles_smoke.png", amount = 25, radius = self._hb_half, y1 = self.collisionbox[5], speed = 1, size = 4})
+		set_stalking(self, true)
+		hb.sound("mobs_mc_cat_idle", pos, 0.6, 0.5, 16)
 		for _, player in ipairs(hb.players_near(pos, 40)) do
-			hb.actionbar(player, S("The Prowler vanishes... watch for paw prints!"), "light_purple")
+			hb.actionbar(player, S("@1 slinks off low and quiet... watch your back!", self._hb_spec.short), "light_purple")
 		end
 	end,
 	step = function(self, a, dtime, pos, target)
@@ -113,7 +115,7 @@ local stalk = {
 			hb.unstick(self, rt, pos, dtime, target)
 			if hb.hdist(pos, behind) < 2.5 or a.t > 4.5 then
 				d.lunge = a.t
-				set_hidden(self, false)
+				set_stalking(self, false)
 				hb.sound("mobs_mc_cat_hiss", pos, 2, 0.4, 32)
 				d.dir = hb.hdir(pos, tpos)
 				self:set_yaw(hb.dir_to_yaw(d.dir))
@@ -129,7 +131,7 @@ local stalk = {
 		return a.t - d.lunge > 0.45
 	end,
 	finish = function(self)
-		set_hidden(self, false)
+		set_stalking(self, false)
 	end,
 }
 
@@ -165,23 +167,27 @@ local claw_flurry = {
 	end,
 }
 
-local yowl = {
-	name = "yowl",
+-- Arches its back and hisses: whoever is close stumbles back, frozen
+-- stiff for a moment (the way creepers run from a cat).
+local hiss = {
+	name = "hiss",
 	cooldown = 14,
-	range = {0, 16},
+	range = {0, 10},
 	weight = 2,
 	start = function(self, a, target, pos)
 		hb.hold(self)
+		hb.face(self, target:get_pos())
 		hb.sound("mobs_mc_cat_hiss", pos, 2.5, 0.3, 48)
 	end,
 	step = function(self, a, dtime, pos)
 		hb.hold(self)
 		if a.t > 0.4 and not a.data.done then
 			a.data.done = true
-			hb.ring(pos, 14, "mcl_particles_note.png^[colorize:#4b0082:200", {size = 3, up = 1})
-			for _, player in ipairs(hb.players_near(pos, 14)) do
-				hb.effect(player, "darkness", 1, 4)
-				hb.effect(player, "slowness", 1, 3)
+			local r = self._hb_half + 7
+			hb.ring(pos, r, "mcl_particles_smoke.png", {size = 3, up = 1})
+			for _, obj in ipairs(hb.victims_near(pos, r, self.object, true)) do
+				hb.knockback(obj, pos, 12, 4)
+				hb.effect(obj, "slowness", 3, 2.5)
 			end
 		end
 		return a.t > 1.0
@@ -230,13 +236,14 @@ local function check_bobbers(self, rt, pos)
 	end
 end
 
-local function make_spec(animal, title, egg)
+local function make_spec(animal, title, short, egg)
 	return {
 		animal = animal,
 		setting = "cat",
 		title = title,
-		subtitle = S("Nine lives, and it wants yours."),
-		hint = S("It's too quick to hit... dangle a fishing line in front of it!"),
+		short = short,
+		subtitle = S("She was napping. Now she is not."),
+		hint = S("She's too quick to hit... dangle a fishing line in front of her!"),
 		bar_color = "light_purple",
 		egg_colors = egg,
 		scale = 3.4,
@@ -251,7 +258,7 @@ local function make_spec(animal, title, egg)
 		pitch = 0.5,
 		roar = "mobs_mc_cat_hiss",
 		roar_pitch = 0.3,
-		abilities = {stalk, claw_flurry, yowl, kittens, chase_bobber},
+		abilities = {stalk, claw_flurry, hiss, kittens, chase_bobber},
 		on_step = function(self, rt, pos, dtime)
 			rt.bobber_cd = math.max(0, (rt.bobber_cd or 0) - dtime)
 			rt.bobber_scan = (rt.bobber_scan or 0) - dtime
@@ -263,11 +270,11 @@ local function make_spec(animal, title, egg)
 		end,
 		on_damaged = function(self, reason)
 			if self._hb_stalking then
-				hb.stun(self, 1.5, S("Unmasked!"))
+				hb.stun(self, 1.5, S("Caught sneaking! @1 startles!", self._hb_spec.short))
 			end
 		end,
 		on_stun = function(self)
-			set_hidden(self, false)
+			set_stalking(self, false)
 			self:set_animation(self._hb_playing and "sit" or "stand")
 		end,
 		on_stun_end = function(self)
@@ -282,11 +289,11 @@ local function make_spec(animal, title, egg)
 			{"mcl_fishing:fish_raw", 3, 6},
 		},
 		rewards = function()
-			return {M .. "nine_lives_collar", M .. "shadowpaw_charm"}
+			return {M .. "creeper_shoo_collar", M .. "velvet_paws"}
 		end,
 		xp = 120,
 	}
 end
 
-hb.register_boss("cat", make_spec("mobs_mc:cat", S("The Prowler"), {"#efefef", "#4b0082"}))
-hb.register_boss("ocelot", make_spec("mobs_mc:ocelot", S("The Jungle Prowler"), {"#efde7d", "#4b0082"}))
+hb.register_boss("cat", make_spec("mobs_mc:cat", S("Tabbitha Pounceworth"), S("Tabbitha"), {"#efefef", "#4b0082"}))
+hb.register_boss("ocelot", make_spec("mobs_mc:ocelot", S("Mottle Pounceworth"), S("Mottle"), {"#efde7d", "#4b0082"}))

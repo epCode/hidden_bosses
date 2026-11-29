@@ -192,7 +192,7 @@ local function test_lifecycle()
 	punch(cow, 2)
 	wait(0.3)
 	local boss = find_entity(M .. "cow", CENTER)
-	check(boss ~= nil, "punching a hidden-boss cow awakens The Bovine Behemoth")
+	check(boss ~= nil, "punching a hidden-boss cow awakens Bellowmoo")
 	check(not cow:is_valid() or cow:get_luaentity().removed, "the cow is replaced by the boss")
 	if not boss then
 		return
@@ -226,7 +226,7 @@ local function test_lifecycle()
 	wait(4)
 	check(not boss.object:is_valid(), "boss is removed after dying")
 	local found = items_near(where, 8)
-	check(found[M .. "behemoth_horn"] == 1, "dropped the Behemoth Horn")
+	check(found[M .. "behemoth_horn"] == 1, "dropped Bellowmoo's Horn")
 	check(found[M .. "everflowing_milk"] == 1, "dropped the Everflowing Milk Bucket")
 	check((found["mcl_mobitems:cooked_beef"] or 0) >= 10, "dropped steak (%d)", found["mcl_mobitems:cooked_beef"] or 0)
 end
@@ -242,7 +242,7 @@ local function test_hostile()
 	punch(zombie, 2)
 	wait(0.3)
 	local boss = find_entity(M .. "zombie", CENTER)
-	check(boss ~= nil, "punching a hidden-boss zombie awakens The Rotting Colossus")
+	check(boss ~= nil, "punching a hidden-boss zombie awakens Groanwallop")
 	local husk = core.add_entity(vector.offset(CENTER, -12, 0.5, 0), "mobs_mc:husk")
 	wait(0.5)
 	if boss then
@@ -394,7 +394,7 @@ for k, fn in pairs(dofile(core.get_modpath("hb_test") .. "/mechanics2.lua")(help
 end
 
 local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items", "obstacles",
-	"wolf", "polar_bear", "cat", "zombie", "skeleton", "creeper", "spider", "enderman", "witch", "slime", "rewards"}
+	"wolf", "polar_bear", "cat", "zombie", "skeleton", "creeper", "spider", "enderman", "slime", "rewards"}
 
 local function run()
 	wait(1)
@@ -421,7 +421,7 @@ local function run()
 		keys[#keys + 1] = spec
 	end
 	table.sort(keys, function(a, b) return a.key < b.key end)
-	-- Bosses blast holes in the arena (the Cataclysm digs through the
+	-- Bosses blast holes in the arena (Sizzlebottom digs through the
 	-- floor), so every test gets a fresh one.
 	local function fresh_arena()
 		clear_entities()

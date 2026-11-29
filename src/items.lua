@@ -1,13 +1,13 @@
 -- Rewards. Each boss drops one "power" item and one "helper" item.
 -- The bosses added later keep theirs in src/rewards/<boss>.lua.
---   Cow:       Behemoth Horn (party buff)        Everflowing Milk Bucket
---   Mooshroom: Spore Bomb (poison cloud)         Sporemother's Stew
+--   Cow:       Bellowmoo's Horn (party buff)     Everflowing Milk Bucket
+--   Mooshroom: Spore Bomb (poison cloud)         Mumblecap Stew
 --   Sheep:     Ramhorn Maul (heavy weapon, dash) Golden Fleece (no fall damage)
 --   Pig:       Golden Truffle (battle food)      Truffle Snout (ore sense)
---   Chicken:   Thunder Egg (explosive)           Cluckening Wing (double jump, glide)
---   Rabbit:    Burrow King's Claw (3x3 shovel)   Lucky Rabbit's Foot (jump)
+--   Chicken:   Thunder Egg (explosive)           Squallbeak's Wing (double jump, glide)
+--   Rabbit:    Dunderthump's Claw (3x3 shovel)  Dunderthump's Hind Foot (jump)
 --   Horse:     Stormcaller Horseshoe (lightning) Windswept Mane (speed)
---   Llama:     Spitfire Gourd (spit launcher)    Despot's Saddlebag (storage)
+--   Llama:     Spitfire Gourd (spit launcher)    Gobsnoot's Saddlebag (storage)
 
 local hb = mcla_hidden_bosses
 local S = hb.S
@@ -81,7 +81,7 @@ local function cooling_down(user, stack)
 end
 
 ------------------------------------------------------------------------
--- Charms: work while carried in the inventory or offhand.
+-- Carried items: work while in the inventory or offhand.
 ------------------------------------------------------------------------
 
 function hb.carries(player, itemname)
@@ -124,11 +124,45 @@ function hb.on_weapon_hit(itemname, fn)
 	weapon_hits[itemname] = fn
 end
 
+local in_bonus = false
+
 local function weapon_hit(player, target, damage)
+	if in_bonus then
+		return
+	end
 	local fn = weapon_hits[player:get_wielded_item():get_name()]
 	if fn and target:is_valid() then
 		fn(player, target, damage)
 	end
+end
+
+-- Extra damage from a weapon's own effect, credited to the player as a
+-- melee blow (without setting off the weapon's effect again).
+function hb.bonus_hit(player, target, amount)
+	if not target:is_valid() or amount <= 0 then
+		return
+	end
+	local reason = {type = "player", direct = player, source = player}
+	mcl_damage.finish_reason(reason)
+	in_bonus = true
+	local ok, err = pcall(mcl_util.deal_damage, target, amount, reason)
+	in_bonus = false
+	if not ok then
+		core.log("warning", "[" .. hb.modname .. "] bonus hit failed: " .. tostring(err))
+	end
+end
+
+-- Health before the blow that just landed (`damage` already taken).
+function hb.hp_before(target, damage)
+	return (mcl_util.get_hp(target) or 0) + (damage or 0)
+end
+
+function hb.max_hp(target)
+	local ent = target:get_luaentity()
+	if ent and ent.is_mob and ent.hp_max then
+		return ent.hp_max
+	end
+	return target:get_properties().hp_max or 20
 end
 
 mcl_damage.register_on_damage(function(obj, damage, reason)
@@ -152,14 +186,14 @@ core.register_on_punchplayer(function(target, hitter, _, _, _, damage)
 	end
 end)
 
-local charm_physics = {
+local carried_physics = {
 	-- item -> {attribute = factor}
-	[M .. "lucky_foot"] = {jump = 1.4, speed = 1.08},
+	[M .. "hind_foot"] = {jump = 1.4, speed = 1.08},
 	[M .. "windswept_mane"] = {speed = 1.25},
 }
 
-local function update_charm_physics(player)
-	for item, factors in pairs(charm_physics) do
+local function update_carried_physics(player)
+	for item, factors in pairs(carried_physics) do
 		local has = hb.carries(player, item)
 		for attr, factor in pairs(factors) do
 			local id = item .. ":" .. attr
@@ -172,7 +206,7 @@ local function update_charm_physics(player)
 	end
 end
 
--- Cluckening Wing: one flap in mid-air, then hold jump to glide.
+-- Squallbeak's Wing: one flap in mid-air, then hold jump to glide.
 local wing_state = {}
 
 local function wing_step(player, dtime)
@@ -222,7 +256,7 @@ core.register_globalstep(function(dtime)
 	timer = 0
 	for _, player in ipairs(core.get_connected_players()) do
 		scan_carried(player)
-		update_charm_physics(player)
+		update_carried_physics(player)
 		refresh_charges(player)
 	end
 end)
@@ -250,7 +284,7 @@ mcl_damage.register_modifier(function(obj, damage, reason)
 end, 100)
 
 ------------------------------------------------------------------------
--- Spore clouds (Spore Bomb, Sporemother).
+-- Spore clouds (Spore Bomb, Dame Mumblecap).
 ------------------------------------------------------------------------
 
 -- Lingering cloud at `pos`; `apply(obj)` runs every 0.5 s for each living
@@ -279,7 +313,7 @@ function hb.cloud(pos, radius, duration, texture, owner, apply, mobs_too)
 end
 
 ------------------------------------------------------------------------
--- Cow: Behemoth Horn, Everflowing Milk Bucket.
+-- Cow: Bellowmoo's Horn, Everflowing Milk Bucket.
 ------------------------------------------------------------------------
 
 local function blow_horn(itemstack, user)
@@ -293,7 +327,7 @@ local function blow_horn(itemstack, user)
 	for _, player in ipairs(hb.players_near(pos, 16)) do
 		hb.effect(player, "strength", 2, 30)
 		hb.effect(player, "resistance", 1, 30)
-		hb.actionbar(player, S("The Behemoth Horn fills you with strength!"), "gold")
+		hb.actionbar(player, S("Bellowmoo's Horn fills you with strength!"), "gold")
 	end
 	if not core.is_creative_enabled(user:get_player_name()) then
 		start_recharge(itemstack, 120)
@@ -302,10 +336,10 @@ local function blow_horn(itemstack, user)
 end
 
 core.register_tool(M .. "behemoth_horn", {
-	description = S("Behemoth Horn") .. "\n"
+	description = S("Bellowmoo's Horn") .. "\n"
 		.. tt(S("Use: Strength II and Resistance for you and allies within 16 nodes (30 s)")) .. "\n"
 		.. C("#aaaaaa", S("Recharges in 2 minutes")),
-	_doc_items_longdesc = S("Torn from the Bovine Behemoth. Its blast steels everyone nearby for battle."),
+	_doc_items_longdesc = S("Bellowmoo's great curled horn. One blast and everyone nearby feels ready for battle."),
 	inventory_image = tex("behemoth_horn"),
 	wield_image = tex("behemoth_horn"),
 	stack_max = 1,
@@ -321,7 +355,7 @@ rechargeable[M .. "behemoth_horn"] = true
 
 core.register_craftitem(M .. "everflowing_milk", {
 	description = S("Everflowing Milk Bucket") .. "\n" .. tt(S("Removes all status effects; never runs dry")),
-	_doc_items_longdesc = S("Milk from the Bovine Behemoth. However much you drink, the bucket stays full."),
+	_doc_items_longdesc = S("A bucket of Bellowmoo's milk, so thick and rich you never seem to reach the bottom."),
 	_doc_items_usagehelp = S("Use the placement key to drink."),
 	inventory_image = "mcl_mobitems_bucket_milk.png^" .. tex("sparkle"),
 	wield_image = "mcl_mobitems_bucket_milk.png",
@@ -334,7 +368,7 @@ core.register_craftitem(M .. "everflowing_milk", {
 })
 
 ------------------------------------------------------------------------
--- Mooshroom: Spore Bomb, Sporemother's Stew.
+-- Mooshroom: Spore Bomb, Mumblecap Stew.
 ------------------------------------------------------------------------
 
 local function spore_burst(pos, owner)
@@ -385,7 +419,7 @@ end
 
 core.register_craftitem(M .. "spore_bomb", {
 	description = S("Spore Bomb") .. "\n" .. tt(S("Throw: bursts into a choking cloud of spores")),
-	_doc_items_longdesc = S("A ripe sporecap from the Sporemother. It bursts on impact, poisoning and slowing everything in the cloud except you."),
+	_doc_items_longdesc = S("A ripe sporecap from Dame Mumblecap. It bursts on impact, poisoning and slowing everything in the cloud except you."),
 	inventory_image = tex("spore_bomb"),
 	stack_max = 16,
 	groups = {hb_reward = 1},
@@ -398,9 +432,9 @@ core.register_craftitem(M .. "spore_bomb", {
 })
 
 core.register_craftitem(M .. "sporemother_stew", {
-	description = S("Sporemother's Stew") .. "\n"
+	description = S("Mumblecap Stew") .. "\n"
 		.. tt(S("Regeneration II (30 s), Night Vision (3 min), cures poison")),
-	_doc_items_longdesc = S("A thick, glowing stew brewed from the Sporemother's caps."),
+	_doc_items_longdesc = S("A thick stew of Dame Mumblecap's glowing caps, simmered all day."),
 	inventory_image = tex("sporemother_stew"),
 	stack_max = 8,
 	_mcl_saturation = 12,
@@ -462,7 +496,7 @@ core.register_tool(M .. "ramhorn_maul", {
 	description = S("Ramhorn Maul") .. "\n"
 		.. tt(S("Use: ram dash, bowling over everything in your way")) .. "\n"
 		.. C("#aaaaaa", S("Dash recharges in 6 seconds")),
-	_doc_items_longdesc = S("A war maul capped with the Woolly Wrath's curled horns. Hits like a charging ram."),
+	_doc_items_longdesc = S("A war maul capped with Bramblewool's curled horns. Hits like a charging ram."),
 	inventory_image = tex("ramhorn_maul"),
 	wield_image = tex("ramhorn_maul"),
 	wield_scale = mcl_vars.tool_wield_scale,
@@ -485,7 +519,7 @@ rechargeable[M .. "ramhorn_maul"] = true
 
 core.register_craftitem(M .. "golden_fleece", {
 	description = S("Golden Fleece") .. "\n" .. tt(S("While carried: you take no fall damage")),
-	_doc_items_longdesc = S("The shining heart of the Woolly Wrath's coat. Whoever carries it lands as if on a cloud."),
+	_doc_items_longdesc = S("The springy golden heart of Bramblewool's coat. Whoever carries it lands soft as a sheep on a haystack."),
 	inventory_image = tex("golden_fleece"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
@@ -498,7 +532,7 @@ core.register_craftitem(M .. "golden_fleece", {
 core.register_craftitem(M .. "golden_truffle", {
 	description = S("Golden Truffle") .. "\n"
 		.. tt(S("Strength II (90 s), Absorption II (2 min), Regeneration (10 s)")),
-	_doc_items_longdesc = S("The Hog Tyrant's private stash. One bite and you feel ready to fight a giant."),
+	_doc_items_longdesc = S("Grubgulp's private stash. One bite and you feel ready to fight a giant."),
 	inventory_image = tex("golden_truffle"),
 	stack_max = 16,
 	_mcl_saturation = 16,
@@ -564,7 +598,7 @@ end
 core.register_tool(M .. "truffle_snout", {
 	description = S("Truffle Snout") .. "\n" .. tt(S("Use: sniff out every ore within 12 nodes")) .. "\n"
 		.. C("#aaaaaa", S("Recharges in 20 seconds")),
-	_doc_items_longdesc = S("The Hog Tyrant could smell a truffle through solid rock. Now so can you: ores glow through the walls for a few seconds."),
+	_doc_items_longdesc = S("Grubgulp could smell a truffle through solid rock. Now so can you: for a few seconds, ores show through the walls."),
 	inventory_image = tex("truffle_snout"),
 	stack_max = 1,
 	groups = {tool = 1, hb_reward = 1},
@@ -578,7 +612,7 @@ core.register_tool(M .. "truffle_snout", {
 rechargeable[M .. "truffle_snout"] = true
 
 ------------------------------------------------------------------------
--- Chicken: Thunder Egg, Cluckening Wing.
+-- Chicken: Thunder Egg, Squallbeak's Wing.
 ------------------------------------------------------------------------
 
 local function thunder_blast(pos, owner)
@@ -610,7 +644,7 @@ hb.register_projectile("thunder_egg", {
 
 core.register_craftitem(M .. "thunder_egg", {
 	description = S("Thunder Egg") .. "\n" .. tt(S("Throw: explodes on impact without breaking blocks")),
-	_doc_items_longdesc = S("Laid by the Cluckening in a rage. Handle with care."),
+	_doc_items_longdesc = S("Laid by Henrietta in a temper. Handle with care."),
 	inventory_image = tex("thunder_egg"),
 	stack_max = 16,
 	groups = {hb_reward = 1},
@@ -623,25 +657,25 @@ core.register_craftitem(M .. "thunder_egg", {
 })
 
 core.register_craftitem(M .. "cluckening_wing", {
-	description = S("Cluckening Wing") .. "\n"
+	description = S("Squallbeak's Wing") .. "\n"
 		.. tt(S("While carried: jump again in mid-air, hold jump to glide")) .. "\n"
 		.. tt(S("Halves fall damage")),
-	_doc_items_longdesc = S("One great wing of the Cluckening. It still wants to fly."),
+	_doc_items_longdesc = S("One of Henrietta Squallbeak's great wings. It still wants to fly."),
 	inventory_image = tex("cluckening_wing"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
 })
 
 ------------------------------------------------------------------------
--- Rabbit: Burrow King's Claw, Lucky Rabbit's Foot.
+-- Rabbit: Dunderthump's Claw, Dunderthump's Hind Foot.
 ------------------------------------------------------------------------
 
 local claw_digging = {}
 
 core.register_tool(M .. "burrow_claw", {
-	description = S("Burrow King's Claw") .. "\n"
+	description = S("Dunderthump's Claw") .. "\n"
 		.. tt(S("Digs dirt, sand and gravel 3x3 (sneak for one block)")),
-	_doc_items_longdesc = S("King Thumper's digging claw, sharp enough to burrow through anything soft in a heartbeat."),
+	_doc_items_longdesc = S("King Dunderthump's digging claw, sharp enough to burrow through anything soft in a heartbeat."),
 	inventory_image = tex("burrow_claw"),
 	wield_image = tex("burrow_claw"),
 	wield_scale = mcl_vars.tool_wield_scale,
@@ -702,10 +736,11 @@ core.register_on_dignode(function(pos, oldnode, digger)
 	claw_digging[name] = nil
 end)
 
-core.register_craftitem(M .. "lucky_foot", {
-	description = S("Lucky Rabbit's Foot") .. "\n" .. tt(S("While carried: jump much higher and move a little faster")),
-	_doc_items_longdesc = S("King Thumper's own foot. Unbelievably lucky, unless you were King Thumper."),
-	inventory_image = "mcl_mobitems_rabbit_foot.png^" .. tex("lucky_charm"),
+core.register_alias(M .. "lucky_foot", M .. "hind_foot")
+core.register_craftitem(M .. "hind_foot", {
+	description = S("Dunderthump's Hind Foot") .. "\n" .. tt(S("While carried: jump much higher and move a little faster")),
+	_doc_items_longdesc = S("King Dunderthump's own hind foot, the springiest in the meadow. (He has three more.)"),
+	inventory_image = "mcl_mobitems_rabbit_foot.png^" .. tex("kings_band"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
 })
@@ -747,9 +782,9 @@ local function stormcall(itemstack, user)
 end
 
 core.register_tool(M .. "stormcaller_horseshoe", {
-	description = S("Stormcaller Horseshoe") .. "\n" .. tt(S("Use: call lightning down where you look (48 nodes)")) .. "\n"
+	description = S("Stormcaller Horseshoe") .. "\n" .. tt(S("Use: bring lightning down where you look (48 nodes)")) .. "\n"
 		.. C("#aaaaaa", S("Recharges in 25 seconds")),
-	_doc_items_longdesc = S("Thrown from Stormhoof's hoof mid-gallop. It still crackles."),
+	_doc_items_longdesc = S("Thrown from Thunderflank's hoof mid-gallop. Lightning has struck it so often that it draws bolts like a lightning rod."),
 	inventory_image = tex("stormcaller_horseshoe"),
 	stack_max = 1,
 	groups = {tool = 1, hb_reward = 1},
@@ -764,14 +799,14 @@ rechargeable[M .. "stormcaller_horseshoe"] = true
 
 core.register_craftitem(M .. "windswept_mane", {
 	description = S("Windswept Mane") .. "\n" .. tt(S("While carried: move 25% faster")),
-	_doc_items_longdesc = S("A braid of Stormhoof's mane. The wind still pulls at it."),
+	_doc_items_longdesc = S("A braid of Thunderflank's mane. Carry it and your feet remember how it ran."),
 	inventory_image = tex("windswept_mane"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
 })
 
 ------------------------------------------------------------------------
--- Llama: Spitfire Gourd, Despot's Saddlebag.
+-- Llama: Spitfire Gourd, Gobsnoot's Saddlebag.
 ------------------------------------------------------------------------
 
 hb.register_projectile("player_gob", {
@@ -818,7 +853,7 @@ end)
 
 core.register_tool(M .. "spitfire_gourd", {
 	description = S("Spitfire Gourd") .. "\n" .. tt(S("Use: hurl a gob of llama spit that slows what it hits")),
-	_doc_items_longdesc = S("The Spitting Despot's spit gland, cured and corked. Never runs out."),
+	_doc_items_longdesc = S("A gourd of Gobsnoot's spit, corked tight. There's a truly alarming amount of it in there."),
 	inventory_image = tex("spitfire_gourd"),
 	wield_image = tex("spitfire_gourd"),
 	stack_max = 1,
@@ -902,7 +937,7 @@ local function open_bag(itemstack, user)
 	local fs = table.concat({
 		"formspec_version[4]",
 		"size[11.75,10.425]",
-		"label[0.375,0.375;", core.formspec_escape(S("Despot's Saddlebag")), "]",
+		"label[0.375,0.375;", core.formspec_escape(S("Gobsnoot's Saddlebag")), "]",
 		mcl_formspec.get_itemslot_bg_v4(0.375, 0.75, 9, 3),
 		"list[", list, ";main;0.375,0.75;9,3;]",
 		"label[0.375,4.7;", core.formspec_escape(S("Inventory")), "]",
@@ -919,8 +954,8 @@ local function open_bag(itemstack, user)
 end
 
 core.register_craftitem(M .. "saddlebag", {
-	description = S("Despot's Saddlebag") .. "\n" .. tt(S("Use: open 27 slots of storage that go wherever you go")),
-	_doc_items_longdesc = S("The Spitting Despot's caravan pack. Its contents belong to you alone, whichever bag you open."),
+	description = S("Gobsnoot's Saddlebag") .. "\n" .. tt(S("Use: open 27 slots of storage that go wherever you go")),
+	_doc_items_longdesc = S("Gobsnoot's caravan pack. Like an ender chest, every one of them opens onto the same storage, and only yours."),
 	inventory_image = tex("saddlebag"),
 	stack_max = 1,
 	groups = {hb_reward = 1, hb_saddlebag = 1},
@@ -935,7 +970,7 @@ core.register_craftitem(M .. "saddlebag", {
 hb.start_recharge = start_recharge
 hb.cooling_down = cooling_down
 hb.rechargeable = rechargeable
-hb.charm_physics = charm_physics
+hb.carried_physics = carried_physics
 hb.item_tex = tex
 hb.item_tt = tt
 hb.throw_item = throw

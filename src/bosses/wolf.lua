@@ -1,6 +1,7 @@
--- Greyfang (wolf).
--- Fights: howls up a pack of wolves, pounces from a distance, and when
--- enraged savages anyone close with a flurry of bites.
+-- Old Snarlbuckle (wolf).
+-- Fights: howls for its pack (wolves come running in from the woods),
+-- pounces from a distance, and when enraged savages anyone close with a
+-- flurry of bites.
 -- Weakness: its pack shields it (25% damage while any packmate lives).
 -- Kill the whole pack and it falters: dazed for 5 s, taking 250%.
 
@@ -12,7 +13,7 @@ local ANGRY = {"mobs_mc_wolf_angry.png", "blank.png", "blank.png"}
 
 local PACK = hb.register_minion("pack_wolf", {
 	animal = "mobs_mc:wolf",
-	description = S("Greyfang's Packmate"),
+	description = S("Snarlbuckle's Packmate"),
 	scale = 1.15,
 	hp = 12,
 	damage = 3,
@@ -41,8 +42,8 @@ end
 
 local function call_pack(self, pos)
 	hb.sound("mobs_mc_wolf_bark", pos, 2, 0.55, 64)
-	hb.ring(pos, self._hb_half + 5, "mcl_particles_smoke.png", {size = 4, up = 2})
-	return hb.summon(self, PACK, pack_cap(self), pack_cap(self), self._hb_half + 3)
+	-- The pack hears the howl and comes running from nearby.
+	return hb.call_in(self, PACK, pack_cap(self), pack_cap(self), self._hb_half + 8, self._hb_half + 14)
 end
 
 local howl = {
@@ -116,9 +117,9 @@ local maul = {
 hb.register_boss("wolf", {
 	animal = "mobs_mc:wolf",
 	textures = ANGRY,
-	title = S("Greyfang"),
+	title = S("Old Snarlbuckle"),
 	subtitle = S("The pack answers its call."),
-	hint = S("Its pack shields Greyfang... take down its wolves first!"),
+	hint = S("Its pack shields Old Snarlbuckle... take down its wolves first!"),
 	bar_color = "white",
 	egg_colors = {"#d7d3d3", "#5a1010"},
 	scale = 3.4,
@@ -143,7 +144,7 @@ hb.register_boss("wolf", {
 	on_step = function(self, rt, pos)
 		local n = pack_size(self)
 		if (rt.pack_was or 0) > 0 and n == 0 and not hb.stunned(self) then
-			hb.stun(self, 5, S("The pack is broken! Greyfang falters!"))
+			hb.stun(self, 5, S("The pack is broken! Snarlbuckle falters!"))
 		end
 		rt.pack_was = n
 		return false
@@ -168,7 +169,7 @@ hb.register_boss("wolf", {
 		{"mcl_mobitems:mutton", 2, 5},
 	},
 	rewards = function()
-		return {M .. "alpha_fang", M .. "pack_whistle"}
+		return {M .. "snarlbuckle_fang", M .. "pack_whistle"}
 	end,
 	xp = 120,
 })

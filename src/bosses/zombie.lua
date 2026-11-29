@@ -1,20 +1,20 @@
--- The Rotting Colossus (zombie, husk).
--- Fights: claws the dead up out of the ground around you, swings its arm
--- in a wide fling, and breathes a plague that starves and sickens.
--- Weakness: the head. Its body shrugs off blows (35%), but hits to the
--- head (arrows, or strikes from high ground) deal 300%; three within 10 s
--- make it reel for 4 s. Healing potions burn it like any undead.
+-- Groanwallop the Lummox (zombie, husk).
+-- Fights: groans for the horde (zombies come shambling in from the dark,
+-- like Minecraft's zombie reinforcements), reaches out with both long
+-- arms to drag you in, and swings an arm in a wide fling.
+-- Weakness: the head. Its great slab of a body shrugs off blows (35%),
+-- but hits to the head (arrows, or strikes from high ground) deal 300%;
+-- three within 10 s make it reel for 4 s.
 
 local hb = mcla_hidden_bosses
 local S = hb.S
 local M = hb.modname .. ":"
 
 local DIRT = "default_dirt.png"
-local PLAGUE = "mcl_particles_effect.png^[colorize:#6b8e23:200"
 
-local RISEN = hb.register_minion("risen_zombie", {
+local GROANLING = hb.register_minion("groanling", {
 	animal = "mobs_mc:zombie",
-	description = S("Risen Zombie"),
+	description = S("Groanling"),
 	scale = 1.0,
 	hp = 10,
 	damage = 3,
@@ -50,42 +50,34 @@ function hb.is_headshot(self, reason)
 	return y ~= nil and y >= self.collisionbox[5] * 0.74
 end
 
-local grave_call = {
-	name = "grave_call",
+local horde_call = {
+	name = "horde_call",
 	cooldown = 16,
 	range = {0, 30},
 	weight = 3,
 	start = function(self, a, target, pos)
 		hb.hold(self)
 		self:set_animation("punch")
-		hb.sound("mobs_mc_zombie_growl", pos, 2, 0.4, 64)
-		local tpos = target:get_pos()
-		local n = self._hb_phase >= 2 and 5 or 3
-		a.data.spots = {}
-		for i = 1, n do
-			local ang = i / n * math.pi * 2 + math.random()
-			a.data.spots[i] = vector.offset(tpos, math.cos(ang) * 4, 0, math.sin(ang) * 4)
+		hb.sound("mobs_mc_zombie_growl", pos, 3, 0.35, 64)
+		a.data.target = target
+		for _, player in ipairs(hb.players_near(pos, 40)) do
+			hb.actionbar(player, S("Groanwallop groans for the horde!"), "dark_green")
 		end
 	end,
 	step = function(self, a, dtime, pos)
 		hb.hold(self)
 		local d = a.data
-		d.fx = (d.fx or 0) - dtime
-		if d.fx <= 0 and not d.risen then
-			d.fx = 0.15
-			for _, s in ipairs(d.spots) do
-				hb.burst(s, {texture = DIRT, amount = 6, radius = 0.5, y1 = 0.2, speed = 1.5, up = 4, size = 2, life = 0.6})
-			end
-		end
-		if a.t > 1.2 and not d.risen then
-			d.risen = true
-			hb.sound("mobs_mc_zombie_door_break", pos, 0.8, 0.7, 48)
+		if a.t > 0.8 and not d.called then
+			d.called = true
+			local target = d.target
+			local around = target and target:is_valid() and target:get_pos() or pos
+			local n = self._hb_phase >= 2 and 5 or 3
 			local cap = self._hb_phase >= 2 and 7 or 5
-			for _, s in ipairs(d.spots) do
-				hb.summon(self, RISEN, 1, cap, nil, s)
-			end
+			-- From the dark, out past the edge of the fight.
+			hb.call_in(self, GROANLING, n, cap, 9, 14, around)
+			hb.sound("mobs_mc_zombie_growl", around, 1.5, 0.8, 48)
 		end
-		return a.t > 1.6
+		return a.t > 1.4
 	end,
 }
 
@@ -119,37 +111,40 @@ local fling = {
 	end,
 }
 
-local plague_breath = {
-	name = "plague_breath",
-	cooldown = 12,
-	range = {0, 10},
+-- Both long arms out: everyone in front is grabbed and dragged in.
+local long_grab = {
+	name = "long_grab",
+	cooldown = 11,
+	range = {3, 10},
 	weight = 2,
 	start = function(self, a, target, pos)
 		hb.hold(self)
 		hb.face(self, target:get_pos())
-		hb.sound("mobs_mc_zombie_growl", pos, 2, 0.3, 48)
-		a.data.hit = {}
+		self:set_animation("punch")
+		hb.sound("mobs_mc_zombie_growl", pos, 2, 0.4, 48)
 	end,
-	step = function(self, a, dtime, pos)
+	step = function(self, a, dtime, pos, target)
 		hb.hold(self)
-		local mouth, dir = hb.mouth_pos(self, pos, 0.85)
-		core.add_particlespawner({
-			amount = 6, time = 0.1,
-			pos = {min = vector.offset(mouth, -0.3, -0.3, -0.3), max = vector.offset(mouth, 0.3, 0.3, 0.3)},
-			vel = {min = vector.new(dir.x * 6 - 1.5, -3, dir.z * 6 - 1.5), max = vector.new(dir.x * 9 + 1.5, -1, dir.z * 9 + 1.5)},
-			exptime = {min = 0.8, max = 1.2},
-			size = {min = 3, max = 5},
-			texture = PLAGUE,
-		})
-		for _, obj in ipairs(hb.victims_near(pos, 10, self.object, false)) do
-			if not a.data.hit[obj] and hb.in_cone(pos, dir, obj:get_pos(), math.rad(30), 10) then
-				a.data.hit[obj] = true
-				hb.hurt(obj, 3, self.object)
-				hb.effect(obj, "hunger", 3, 10)
-				hb.effect(obj, "nausea", 1, 6)
+		if target and target:is_valid() and a.t < 0.5 then
+			hb.face(self, target:get_pos())
+		end
+		if a.t > 0.7 and not a.data.grabbed then
+			a.data.grabbed = true
+			local dir = hb.yaw_to_dir(self:get_yaw())
+			local r = self._hb_half + 8
+			hb.sound("default_punch", pos, 2, 0.5, 32)
+			for _, obj in ipairs(hb.victims_near(pos, r, self.object, true)) do
+				local opos = obj:get_pos()
+				if hb.in_cone(pos, dir, opos, math.rad(35), r) then
+					hb.hurt(obj, 4, self.object)
+					local pull = hb.hdir(opos, pos)
+					local dist = math.max(0, hb.hdist(opos, pos) - self._hb_half - 1.5)
+					obj:add_velocity(vector.new(pull.x * (6 + dist * 1.8), 5, pull.z * (6 + dist * 1.8)))
+					hb.burst(vector.offset(opos, 0, 1, 0), {texture = "mcl_particles_smoke.png", amount = 6, radius = 0.4, speed = 1, size = 2})
+				end
 			end
 		end
-		return a.t > 1.5
+		return a.t > 1.2
 	end,
 }
 
@@ -157,9 +152,9 @@ hb.register_boss("zombie", {
 	animal = "mobs_mc:zombie",
 	also = {"mobs_mc:husk"},
 	hostile = true,
-	title = S("The Rotting Colossus"),
-	subtitle = S("The grave could not hold it."),
-	hint = S("Its rotten bulk soaks up your blows... aim for the head!"),
+	title = S("Groanwallop the Lummox"),
+	subtitle = S("Big, hungry, and badly in need of a bath."),
+	hint = S("Its great bulk soaks up your blows... aim for the head!"),
 	bar_color = "green",
 	egg_colors = {"#00afaf", "#5a1010"},
 	scale = 3.0,
@@ -176,7 +171,7 @@ hb.register_boss("zombie", {
 	roar = "mobs_mc_zombie_growl",
 	roar_pitch = 0.3,
 	awaken_particle = DIRT,
-	abilities = {grave_call, fling, plague_breath},
+	abilities = {horde_call, fling, long_grab},
 	on_melee = function(self)
 		self:set_animation("punch")
 	end,
@@ -199,7 +194,7 @@ hb.register_boss("zombie", {
 			rt.headshots = {}
 			core.after(0, function()
 				if self.object:is_valid() and self._hb_state == "fight" then
-					hb.stun(self, 4, S("The Colossus reels!"))
+					hb.stun(self, 4, S("Groanwallop reels!"))
 				end
 			end)
 		elseif p then
@@ -210,7 +205,7 @@ hb.register_boss("zombie", {
 	on_enrage = function(self, pos)
 		local target = hb.rt(self).target
 		if target and target:is_valid() then
-			hb.force_ability(self, "grave_call", target, pos)
+			hb.force_ability(self, "horde_call", target, pos)
 		end
 	end,
 	loot = {
@@ -220,7 +215,7 @@ hb.register_boss("zombie", {
 		{"mcl_farming:potato_item", 1, 3},
 	},
 	rewards = function()
-		return {M .. "gravewalker_shroud", M .. "iron_stomach"}
+		return {M .. "noggin_knocker", M .. "iron_stomach"}
 	end,
 	xp = 140,
 })

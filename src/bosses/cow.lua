@@ -1,4 +1,4 @@
--- The Bovine Behemoth (cow).
+-- Bellowmoo the Unmilkable (cow).
 -- Fights: stampede charges that smash through dirt and wood, a jumping
 -- stomp whose shockwave only hits grounded players, and (enraged) chained
 -- stampedes plus a spray of curdled milk.
@@ -78,7 +78,7 @@ local stampede = {
 				texture = "mcl_particles_smoke.png", amount = 30, radius = 1,
 				y1 = self.collisionbox[5], speed = 5, size = 4,
 			})
-			hb.stun(self, 5, S("The Behemoth is stunned! Strike now!"))
+			hb.stun(self, 5, S("Bellowmoo is stunned! Strike now!"))
 			return true
 		end
 		if a.t - d.charge_start > 2.8 then
@@ -175,8 +175,8 @@ local milk_spray = {
 
 hb.register_boss("cow", {
 	animal = "mobs_mc:cow",
-	title = S("The Bovine Behemoth"),
-	subtitle = S("It does not forget who struck first."),
+	title = S("Bellowmoo the Unmilkable"),
+	subtitle = S("Many have tried to milk it. Most of them limp."),
 	hint = S("Your blows barely dent its hide... make it charge into stone!"),
 	bar_color = "white",
 	egg_colors = {"#443626", "#a1a1a1"},

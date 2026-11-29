@@ -1,4 +1,4 @@
--- The Cataclysm's rewards: Blastproof Hide (explosions barely hurt you),
+-- Sizzlebottom's rewards: Blastproof Hide (explosions barely hurt you),
 -- Mining Charges (throw one: it blasts out a ball of rock and drops it
 -- all as if mined with a diamond pickaxe, without hurting you).
 
@@ -18,7 +18,7 @@ local MAX_HARDNESS = 10 -- stone, ores, deepslate; not obsidian
 
 core.register_craftitem(HIDE, {
 	description = S("Blastproof Hide") .. "\n" .. tt(S("While carried: explosions deal you 85% less damage")),
-	_doc_items_longdesc = S("A scrap of the Cataclysm's hide. It has survived more explosions than anything alive."),
+	_doc_items_longdesc = S("A scrap of Sizzlebottom's hide. It has been through more explosions than anything else alive."),
 	inventory_image = tex("blastproof_hide"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
@@ -146,7 +146,7 @@ core.register_craftitem(CHARGE, {
 	description = S("Mining Charge") .. "\n"
 		.. tt(S("Throw: sticks where it lands and blasts out the rock around it")) .. "\n"
 		.. tt(S("Drops everything as if mined; never hurts you")),
-	_doc_items_longdesc = S("A gland from the Cataclysm, packed tight. It hollows out stone and ore and leaves the loot behind."),
+	_doc_items_longdesc = S("A wad of Sizzlebottom's gunpowder, packed tight. It hollows out stone and ore and leaves the loot behind."),
 	inventory_image = tex("mining_charge"),
 	stack_max = 16,
 	groups = {hb_reward = 1},

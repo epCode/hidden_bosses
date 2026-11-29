@@ -1,15 +1,15 @@
--- The Broodmother's rewards: Silkline (a grappling line that pulls you
--- to where it sticks, or pulls a creature to you), Wallcrawler Charm
+-- Granny Skitterwick's rewards: Silkline (a grappling line that pulls you
+-- to where it sticks, or pulls a creature to you), Wallcrawler Grips
 -- (walk into a wall to climb it, sneak to cling).
 
 local hb = mcla_hidden_bosses
 local S = hb.S
 local M = hb.modname .. ":"
-local C = core.colorize
 local tex, tt = hb.item_tex, hb.item_tt
 
 local SILKLINE = M .. "silkline"
-local CHARM = M .. "wallcrawler_charm"
+local GRIPS = M .. "wallcrawler_grips"
+core.register_alias(M .. "wallcrawler_charm", GRIPS)
 local SILK = "mcla_hidden_bosses_silk.png"
 
 -- No fall damage for a moment after grappling or climbing.
@@ -126,7 +126,7 @@ core.register_tool(SILKLINE, {
 	description = S("Silkline") .. "\n"
 		.. tt(S("Use: shoot a silk line that pulls you to where it sticks")) .. "\n"
 		.. tt(S("Hit a creature to reel it in; sneak to let go")),
-	_doc_items_longdesc = S("A spinneret from the Broodmother. Its silk is stronger than steel."),
+	_doc_items_longdesc = S("A spinneret from Granny Skitterwick. Its silk is stronger than steel."),
 	inventory_image = tex("silkline"),
 	stack_max = 1,
 	groups = {tool = 1, hb_reward = 1},
@@ -137,14 +137,14 @@ core.register_tool(SILKLINE, {
 hb.rechargeable[SILKLINE] = true
 
 ------------------------------------------------------------------------
--- Wallcrawler Charm.
+-- Wallcrawler Grips.
 ------------------------------------------------------------------------
 
-core.register_craftitem(CHARM, {
-	description = S("Wallcrawler Charm") .. "\n"
+core.register_craftitem(GRIPS, {
+	description = S("Wallcrawler Grips") .. "\n"
 		.. tt(S("While carried: walk into a wall to climb it, sneak to cling")),
-	_doc_items_longdesc = S("Bristles from the Broodmother's legs. They grip any surface."),
-	inventory_image = tex("wallcrawler_charm"),
+	_doc_items_longdesc = S("A pair of grips bristling with hairs from Granny Skitterwick's legs. They cling to any surface, the way spiders do."),
+	inventory_image = tex("wallcrawler_grips"),
 	stack_max = 1,
 	groups = {hb_reward = 1},
 })
@@ -168,7 +168,7 @@ end
 
 core.register_globalstep(function()
 	for _, player in ipairs(core.get_connected_players()) do
-		if hb.carrying(player, CHARM) and not player:get_attach() then
+		if hb.carrying(player, GRIPS) and not player:get_attach() then
 			local ctrl = player:get_player_control()
 			if (ctrl.up or ctrl.sneak) and wall_ahead(player) then
 				local vel = player:get_velocity()

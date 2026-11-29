@@ -1,7 +1,7 @@
--- Stormhoof (horse; donkeys and mules have their own versions).
+-- Thunderflank the Unbroken (horse; donkeys and mules have their own versions).
 -- Fights: galloping charges that trample everything, a rear kick for
--- anyone sneaking up behind, and thunder calls that bring lightning down
--- on marked spots around the target.
+-- anyone sneaking up behind, and a thunder stamp: its iron shoes draw
+-- lightning like a lightning rod, onto marked spots around the target.
 -- Weakness: it takes 50% damage, but it can be tamed. After each charge
 -- it is winded for a few seconds: use it (right-click) to leap on its
 -- back. Then survive the rodeo: press the key it shows (left, right or
@@ -437,6 +437,6 @@ local function make_spec(animal, title, tame_name, scale, egg)
 	}
 end
 
-hb.register_boss("horse", make_spec("mobs_mc:horse", S("Stormhoof"), "Stormhoof", 2.4, {"#c09e7d", "#3fd0ff"}))
-hb.register_boss("donkey", make_spec("mobs_mc:donkey", S("Old Thunder-Ears"), "Thunder-Ears", 2.6, {"#534538", "#3fd0ff"}))
-hb.register_boss("mule", make_spec("mobs_mc:mule", S("The Stubborn Storm"), "Stubborn Storm", 2.5, {"#4b3525", "#3fd0ff"}))
+hb.register_boss("horse", make_spec("mobs_mc:horse", S("Thunderflank the Unbroken"), S("Thunderflank"), 2.4, {"#c09e7d", "#3fd0ff"}))
+hb.register_boss("donkey", make_spec("mobs_mc:donkey", S("Old Thunder-Ears"), S("Thunder-Ears"), 2.6, {"#534538", "#3fd0ff"}))
+hb.register_boss("mule", make_spec("mobs_mc:mule", S("Muddleworth the Mulish"), S("Muddleworth"), 2.5, {"#4b3525", "#3fd0ff"}))

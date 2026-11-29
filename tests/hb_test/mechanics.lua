@@ -96,14 +96,14 @@ return function(T)
 		local h0 = b.health
 		local pos = b.object:get_pos()
 		local food = core.add_item(vector.offset(pos, 0, 0.5, -4), "mcl_mobitems:cooked_beef 3")
-		T.check(poll(8, function() return not food:is_valid() end), "the Hog Tyrant goes for dropped food")
+		T.check(poll(8, function() return not food:is_valid() end), "Grubgulp goes for dropped food")
 		T.check(b.health > h0, "eating food heals it (%.1f -> %.1f)", h0, b.health)
 		pos = b.object:get_pos()
 		local foul = core.add_item(vector.offset(pos, 0, 0.5, 4), "mcl_mobitems:rotten_flesh")
 		T.check(poll(8, function() return not foul:is_valid() end), "it eats rotten flesh too")
 		T.check(hb.stunned(b) and b._hb_sick, "foul food makes it gag (stun %.1f)", b._hb_stun or 0)
 		local lost = damage(b, 10)
-		T.check(math.abs(lost - 30) < 1, "gagging Tyrant: 10 damage deals ~30 (%.2f)", lost)
+		T.check(math.abs(lost - 30) < 1, "gagging Grubgulp: 10 damage deals ~30 (%.2f)", lost)
 	end
 
 	function tests.mooshroom()
@@ -115,7 +115,7 @@ return function(T)
 		T.check(math.abs(lost - 4) < 0.3, "fungal flesh: 10 damage deals ~4 (%.2f)", lost)
 		mcl_burning.set_on_fire(b.object, 10)
 		lost = damage(b, 10)
-		T.check(math.abs(lost - 22) < 0.5, "burning Sporemother: 10 damage deals ~22 (%.2f)", lost)
+		T.check(math.abs(lost - 22) < 0.5, "burning Mumblecap: 10 damage deals ~22 (%.2f)", lost)
 		mcl_burning.extinguish(b.object)
 		-- Regeneration on mycelium.
 		local p = vector.round(vector.offset(b.object:get_pos(), 0, -0.5, 0))
@@ -135,7 +135,7 @@ return function(T)
 		end
 		hb.force_ability(b, "skyborne", T.player(), b.object:get_pos())
 		T.wait(1.5)
-		T.check(b._hb_air, "the Cluckening takes off")
+		T.check(b._hb_air, "Henrietta takes off")
 		T.check(b.object:get_pos().y > CENTER.y + 2, "it is in the air (y %.1f)", b.object:get_pos().y)
 		local lost = damage(b, 10)
 		T.check(math.abs(lost - 2) < 0.3, "airborne: melee 10 deals ~2 (%.2f)", lost)
@@ -158,7 +158,7 @@ return function(T)
 		hb.force_ability(b, "burrow", T.player(), b.object:get_pos())
 		T.wait(1.1)
 		local mound = hb.rt(b).mound
-		T.check(b._hb_burrowed and mound and mound:is_valid(), "King Thumper burrows under a mound")
+		T.check(b._hb_burrowed and mound and mound:is_valid(), "King Dunderthump burrows under a mound")
 		T.check(not b.object:get_properties().pointable, "it can't be hit while burrowed")
 		if not mound or not mound:is_valid() then
 			return
@@ -182,10 +182,10 @@ return function(T)
 			return
 		end
 		hb.force_ability(b, "gallop", T.player(), b.object:get_pos())
-		T.check(poll(6, function() return b._hb_winded end), "Stormhoof is winded after a gallop")
+		T.check(poll(6, function() return b._hb_winded end), "Thunderflank is winded after a gallop")
 		beside(b)
 		b:on_rightclick(T.player())
-		T.check(b._hb_state == "rodeo", "using a winded Stormhoof starts the rodeo")
+		T.check(b._hb_state == "rodeo", "using a winded Thunderflank starts the rodeo")
 		T.check(T.player():get_attach() == b.object, "the tester rides it")
 		local orig = hb.get_controls
 		hb.get_controls = function()
@@ -219,7 +219,7 @@ return function(T)
 			return
 		end
 		local lost = damage(b, 10)
-		T.check(math.abs(lost - 2.5) < 0.3, "woolly Despot: 10 damage deals ~2.5 (%.2f)", lost)
+		T.check(math.abs(lost - 2.5) < 0.3, "woolly Gobsnoot: 10 damage deals ~2.5 (%.2f)", lost)
 		hb.stun(b, 0.1)
 		T.wait(0.3)
 		local p = T.player()
@@ -230,7 +230,7 @@ return function(T)
 		local h0 = b.health
 		obj:punch(p, 1.0, {full_punch_interval = 1.0, damage_groups = {fleshy = 1}}, nil)
 		T.check(obj:get_luaentity() and obj:get_luaentity().deflected, "punching the Great Gob deflects it")
-		T.check(poll(3, function() return hb.stunned(b) end), "the returned gob stuns the Despot")
+		T.check(poll(3, function() return hb.stunned(b) end), "the returned gob stuns Gobsnoot")
 		T.check(h0 - b.health >= 39, "and hits it hard (%.1f)", h0 - b.health)
 	end
 
@@ -249,7 +249,7 @@ return function(T)
 		end
 		T.player():set_pos(vector.offset(CENTER, 9, 0, 0))
 		hb.force_ability(b, "stampede", T.player(), b.object:get_pos())
-		T.check(poll(6, function() return hb.stunned(b) end), "a stampede into stone stuns the Behemoth")
+		T.check(poll(6, function() return hb.stunned(b) end), "a stampede into stone stuns Bellowmoo")
 		T.check(core.get_node(vector.new(4, CENTER.y + 2, 0)).name == "mcl_core:stone", "the stone wall holds")
 		for z = -7, 7 do
 			for y = 0, 7 do
@@ -361,7 +361,7 @@ return function(T)
 
 		local horn = def("behemoth_horn").on_use(ItemStack(M .. "behemoth_horn"), p, pointed)
 		T.check(mcl_potions.has_effect(p, "strength") and mcl_potions.has_effect(p, "resistance"),
-			"the Behemoth Horn grants Strength and Resistance")
+			"Bellowmoo's Horn grants Strength and Resistance")
 		T.check(horn:get_wear() > 0, "the horn starts recharging")
 
 		hb.effect(p, "poison", 1, 20)
@@ -381,17 +381,17 @@ return function(T)
 		hb.effect(p, "poison", 1, 20)
 		core.do_item_eat(10, "mcl_core:bowl", ItemStack(M .. "sporemother_stew"), p, pointed)
 		T.check(not mcl_potions.has_effect(p, "poison") and mcl_potions.has_effect(p, "regeneration"),
-			"Sporemother's Stew cures poison and regenerates")
+			"Mumblecap Stew cures poison and regenerates")
 
-		inv:add_item("main", M .. "lucky_foot")
+		inv:add_item("main", M .. "hind_foot")
 		inv:add_item("main", M .. "windswept_mane")
 		T.wait(1.2)
-		T.check(playerphysics.get_physics_factor(p, "jump", M .. "lucky_foot:jump") == 1.4, "the Lucky Rabbit's Foot boosts jumping")
+		T.check(playerphysics.get_physics_factor(p, "jump", M .. "hind_foot:jump") == 1.4, "Dunderthump's Hind Foot boosts jumping")
 		T.check(playerphysics.get_physics_factor(p, "speed", M .. "windswept_mane:speed") == 1.25, "the Windswept Mane boosts speed")
-		inv:remove_item("main", M .. "lucky_foot")
+		inv:remove_item("main", M .. "hind_foot")
 		inv:remove_item("main", M .. "windswept_mane")
 		T.wait(1.2)
-		T.check(playerphysics.get_physics_factor(p, "jump", M .. "lucky_foot:jump") == nil, "charms stop when dropped")
+		T.check(playerphysics.get_physics_factor(p, "jump", M .. "hind_foot:jump") == nil, "carried items stop working when dropped")
 
 		local function projectiles(kind)
 			local n = 0

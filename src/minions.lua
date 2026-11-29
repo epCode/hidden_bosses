@@ -131,6 +131,48 @@ function hb.summon(self, name, count, cap, radius, at)
 	return n
 end
 
+-- Like hb.summon, but the minions come running in from `near`-`far`
+-- nodes away from `around` (default: the boss), on solid ground, instead
+-- of appearing beside the boss. Returns how many came.
+function hb.call_in(self, name, count, cap, near, far, around)
+	local rt = hb.rt(self)
+	rt.minions = rt.minions or {}
+	local alive = {}
+	for _, obj in ipairs(rt.minions) do
+		if obj:is_valid() then
+			alive[#alive + 1] = obj
+		end
+	end
+	rt.minions = alive
+	local pos = around or self.object:get_pos()
+	local n = 0
+	for _ = 1, count do
+		if #alive >= (cap or 4) then
+			break
+		end
+		local spot
+		for _ = 1, 6 do
+			local a = math.random() * math.pi * 2
+			local r = near + math.random() * (far - near)
+			spot = hb.find_stand(vector.offset(pos, math.cos(a) * r, 0, math.sin(a) * r), 6, 8)
+			if spot then
+				break
+			end
+		end
+		local obj = spot and core.add_entity(vector.offset(spot, 0, 0.5, 0), name)
+		if obj then
+			alive[#alive + 1] = obj
+			n = n + 1
+			local target = rt.target
+			local ent = obj:get_luaentity()
+			if ent and target and target:is_valid() then
+				ent:receive_attack(target)
+			end
+		end
+	end
+	return n
+end
+
 -- How many of this boss's minions are alive (optionally only `name`).
 function hb.alive_minions(self, name)
 	local n = 0

@@ -100,19 +100,19 @@ local ACTIONS = {
 	{"pig", "belly_flop", 1.35, "pig_flop", 3},
 	{"mooshroom", "spore_burst", 1.1, "mooshroom_spores"},
 	{"wolf", "howl", 1.4, "wolf_pack"},
-	{"polar_bear", "frost_breath", 1.4, "polar_bear_breath"},
+	{"polar_bear", "snow_spray", 1.4, "polar_bear_snow"},
 	{"polar_bear", "glacier_slam", 1.3, "polar_bear_slam"},
 	{"cat", "stalk", 1.2, "cat_stalking"},
-	{"zombie", "grave_call", 1.5, "zombie_grave_call"},
+	{"zombie", "horde_call", 1.3, "zombie_horde"},
+	{"zombie", "long_grab", 0.75, "zombie_grab"},
 	{"skeleton", "great_draw", 1.6, "skeleton_draw", 4},
-	{"skeleton", "bone_spikes", 1.0, "skeleton_spikes"},
+	{"skeleton", "arrow_rain", 1.3, "skeleton_arrow_rain"},
 	{"creeper", "detonate", 1.5, "creeper_swelling", 3},
 	{"creeper", "creeperlings", 1.2, "creeper_creeperlings"},
 	{"spider", "egg_sacs", 1.2, "spider_egg_sacs"},
 	{"spider", "web_shot", 0.7, "spider_webs"},
-	{"enderman", "void_gaze", 1.0, "enderman_gaze", 5},
-	{"witch", "potion_volley", 0.9, "witch_potions", 3},
-	{"slime", "bounce_slam", 1.0, "slime_bounce", 4},
+	{"enderman", "stare_down", 1.0, "enderman_stare", 5},
+		{"slime", "bounce_slam", 1.0, "slime_bounce", 4},
 	{"magma_cube", "gel_glob", 0.8, "magma_globs", 2},
 }
 
@@ -123,8 +123,8 @@ local function projectile_lineup()
 	player:set_look_vertical(0.15)
 	wait(0.5)
 	local kinds = {"great_gob", "shroom_mine", "boss_egg", "mudball", "wool_block", "boss_spit",
-		"spore_bomb", "thunder_egg", "player_gob", "icicle", "great_arrow", "bone_shard", "web_glob",
-		"powder_keg", "hurled_block", "hex_potion", "gel_glob", "mining_charge", "silkline"}
+		"spore_bomb", "thunder_egg", "player_gob", "ice_chunk", "great_arrow", "bone_shard", "web_glob",
+		"powder_keg", "hurled_block", "rain_arrow", "gel_glob", "mining_charge", "silkline"}
 	for i, kind in ipairs(kinds) do
 		local row = i <= 10 and 0 or 1
 		local col = i <= 10 and i or i - 10

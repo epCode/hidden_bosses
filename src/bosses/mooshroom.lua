@@ -1,4 +1,4 @@
--- The Sporemother (mooshroom).
+-- Dame Mumblecap (mooshroom).
 -- Fights: spore bursts that poison and sicken, mushroom mines flung around
 -- the target that blow up when stepped near, and (enraged) a brood of
 -- sporelings. It spreads mycelium where it walks.
@@ -232,8 +232,8 @@ end
 
 hb.register_boss("mooshroom", {
 	animal = "mobs_mc:mooshroom",
-	title = S("The Sporemother"),
-	subtitle = S("The forest floor is hers."),
+	title = S("Dame Mumblecap"),
+	subtitle = S("The forest floor is hers, and so is the stew."),
 	hint = S("Its fungal flesh knits itself back together... fire would put an end to that."),
 	bar_color = "red",
 	egg_colors = {"#a00f10", "#b7b7b7"},

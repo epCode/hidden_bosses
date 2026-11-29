@@ -1,11 +1,11 @@
--- The Gelatinous Monarch (slime) and the Molten Monarch (magma cube).
+-- King Wobblegob (slime) and Queen Scaldgob (magma cube).
 -- Fights: bounds after you and lands in huge slams, spits sticky globs
 -- that slow (molten globs burn), sheds slimelets when struck hard, and
 -- when enraged shakes loose a whole brood.
 -- Weakness: cold. Its jelly soaks up blows (40%), but every snowball
 -- chills it and slows it down; six chills freeze it solid for 6 s, and
--- frozen it takes 300%. Frostbite Cleaver blows chill it twice. Water
--- also cools the Molten Monarch.
+-- frozen it takes 300%. Freezing (powder snow) chills it too, and water
+-- cools Queen Scaldgob.
 
 local hb = mcla_hidden_bosses
 local S = hb.S
@@ -228,9 +228,7 @@ local function make_spec(opts)
 			end
 		end,
 		damage_multiplier = function(self, reason)
-			if hb.is_melee(reason) and hb.wielded(reason):get_name() == M .. "frostbite_cleaver" then
-				chill(self, 2, hb.reason_player(reason))
-			elseif reason.type == "freeze" then
+			if reason.type == "freeze" then
 				chill(self, 1, hb.reason_player(reason))
 			elseif reason.type == "environment" and molten(self) then
 				return 1.5
@@ -276,7 +274,7 @@ end
 hb.register_boss("slime", make_spec({
 	animal = "mobs_mc:slime_big",
 	also = {"mobs_mc:slime_small"},
-	title = S("The Gelatinous Monarch"),
+	title = S("King Wobblegob"),
 	subtitle = S("All hail the wobbling king."),
 	egg = {"#52a03e", "#7ebf6d"},
 	glob = "mcl_mobitems_slimeball.png",
@@ -293,8 +291,8 @@ hb.register_boss("magma_cube", make_spec({
 	animal = "mobs_mc:magma_cube_big",
 	also = {"mobs_mc:magma_cube_small"},
 	molten = true,
-	title = S("The Molten Monarch"),
-	subtitle = S("Its throne is a lake of fire."),
+	title = S("Queen Scaldgob"),
+	subtitle = S("Her throne is a lake of lava."),
 	egg = {"#350000", "#fcfc00"},
 	glob = "mcl_mobitems_magma_cream.png",
 	jump_sound = "mobs_mc_magma_cube_big",

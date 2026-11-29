@@ -433,6 +433,23 @@ function hb.solid(node)
 	return def and def.walkable
 end
 
+-- A spot near `around` where something can stand: free above solid
+-- ground and out of liquid. Returns its feet position or nil.
+function hb.find_stand(around, up, down)
+	local base = vector.round(around)
+	for dy = up or 3, -(down or 4), -1 do
+		local p = vector.offset(base, 0, dy, 0)
+		local below = core.get_node_or_nil(vector.offset(p, 0, -1, 0))
+		local here = core.get_node_or_nil(p)
+		local above = core.get_node_or_nil(vector.offset(p, 0, 1, 0))
+		if below and here and above and hb.solid(below) and not hb.solid(here) and not hb.solid(above)
+			and core.get_item_group(here.name, "liquid") == 0 then
+			return vector.offset(p, 0, -0.5, 0)
+		end
+	end
+	return nil
+end
+
 local break_sound_time = {}
 
 function hb.break_node(pos, digger)

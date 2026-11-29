@@ -194,7 +194,7 @@ local function rodeo_step(self, rt, pos, dtime)
 			end
 			hb.actionbar(p, S("Good! Wild spirit: [@1]", spirit_bar(self._hb_spirit)), "green")
 		elseif wrong or r.cue_t > window then
-			hb.actionbar(p, S("@1 throws you off!", self._hb_spec.title), "red")
+			hb.actionbar(p, S("@1 throws you off!", self._hb_spec.short), "red")
 			end_rodeo(self, true)
 			return
 		end
@@ -273,7 +273,7 @@ local gallop = {
 				self:set_animation("stand")
 				hb.sound("mobs_mc_horse_hurt", pos, 1, 0.5, 32)
 				for _, player in ipairs(hb.players_near(pos, 32)) do
-					hb.hint(player, "horse_winded", S("@1 is winded... leap onto its back (use key)!", self._hb_spec.title))
+					hb.hint(player, "horse_winded", S("@1 is winded... leap onto its back (use key)!", self._hb_spec.short))
 				end
 			end
 			return false
@@ -379,11 +379,12 @@ local thunder_call = {
 -- Registration (horse, donkey, mule).
 ------------------------------------------------------------------------
 
-local function make_spec(animal, title, tame_name, scale, egg)
+local function make_spec(animal, title, short, tame_name, scale, egg)
 	return {
 		animal = animal,
 		setting = "horse",
 		title = title,
+		short = short,
 		tame_name = tame_name,
 		subtitle = S("No rider has ever stayed on."),
 		hint = S("It's too strong to beat down... ride it while it's winded!"),
@@ -437,6 +438,6 @@ local function make_spec(animal, title, tame_name, scale, egg)
 	}
 end
 
-hb.register_boss("horse", make_spec("mobs_mc:horse", S("Thunderflank the Unbroken"), S("Thunderflank"), 2.4, {"#c09e7d", "#3fd0ff"}))
-hb.register_boss("donkey", make_spec("mobs_mc:donkey", S("Old Thunder-Ears"), S("Thunder-Ears"), 2.6, {"#534538", "#3fd0ff"}))
-hb.register_boss("mule", make_spec("mobs_mc:mule", S("Muddleworth the Mulish"), S("Muddleworth"), 2.5, {"#4b3525", "#3fd0ff"}))
+hb.register_boss("horse", make_spec("mobs_mc:horse", S("Thunderflank the Unbroken"), S("Thunderflank"), "Thunderflank", 2.4, {"#c09e7d", "#3fd0ff"}))
+hb.register_boss("donkey", make_spec("mobs_mc:donkey", S("Old Thunder-Ears"), S("Old Thunder-Ears"), "Thunder-Ears", 2.6, {"#534538", "#3fd0ff"}))
+hb.register_boss("mule", make_spec("mobs_mc:mule", S("Muddleworth the Mulish"), S("Muddleworth"), "Muddleworth", 2.5, {"#4b3525", "#3fd0ff"}))

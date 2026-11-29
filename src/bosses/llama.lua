@@ -251,7 +251,8 @@ end
 hb.register_boss("llama", {
 	animal = "mobs_mc:llama",
 	title = S("Gobsnoot the Haughty"),
-	subtitle = S("It does not take kindly to being touched."),
+	short = S("Gobsnoot"),
+	subtitle = S("It does not like being touched."),
 	hint = S("Your blows sink into its wool... give it a taste of its own spit!"),
 	bar_color = "dark_purple",
 	egg_colors = {"#c09e7d", "#995f40"},

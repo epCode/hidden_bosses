@@ -238,6 +238,7 @@ local squeal = {
 hb.register_boss("pig", {
 	animal = "mobs_mc:pig",
 	title = S("Grubgulp the Bottomless"),
+	short = S("Grubgulp"),
 	subtitle = S("Its appetite has no bottom."),
 	hint = S("Grubgulp will eat anything... feed it something foul."),
 	bar_color = "light_purple",

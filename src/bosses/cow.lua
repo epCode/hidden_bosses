@@ -176,7 +176,8 @@ local milk_spray = {
 hb.register_boss("cow", {
 	animal = "mobs_mc:cow",
 	title = S("Bellowmoo the Unmilkable"),
-	subtitle = S("Many have tried to milk it. Most of them limp."),
+	short = S("Bellowmoo"),
+	subtitle = S("Do not try to milk it."),
 	hint = S("Your blows barely dent its hide... make it charge into stone!"),
 	bar_color = "white",
 	egg_colors = {"#443626", "#a1a1a1"},

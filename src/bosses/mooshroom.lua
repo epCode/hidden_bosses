@@ -233,7 +233,8 @@ end
 hb.register_boss("mooshroom", {
 	animal = "mobs_mc:mooshroom",
 	title = S("Dame Mumblecap"),
-	subtitle = S("The forest floor is hers, and so is the stew."),
+	short = S("Dame Mumblecap"),
+	subtitle = S("She does not share her stew."),
 	hint = S("Its fungal flesh knits itself back together... fire would put an end to that."),
 	bar_color = "red",
 	egg_colors = {"#a00f10", "#b7b7b7"},

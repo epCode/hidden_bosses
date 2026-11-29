@@ -308,6 +308,7 @@ hb.register_boss("enderman", {
 	hostile = true,
 	water_sensitive = true,
 	title = S("Gogglestare the Lanky"),
+	short = S("Gogglestare"),
 	subtitle = S("Don't meet its eyes."),
 	hint = S("It slips away from your attacks... water hurts Gogglestare!"),
 	bar_color = "dark_purple",

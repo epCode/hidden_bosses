@@ -324,6 +324,7 @@ hb.register_boss("skeleton", {
 	also = {"mobs_mc:stray"},
 	hostile = true,
 	title = S("Rattleshanks the Longbow"),
+	short = S("Rattleshanks"),
 	subtitle = S("It has never once missed. It says."),
 	hint = S("Its hard bones turn your blows aside... strike while it draws its great bow!"),
 	bar_color = "white",

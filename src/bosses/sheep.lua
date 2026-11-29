@@ -223,7 +223,8 @@ local graze = {
 hb.register_boss("sheep", {
 	animal = "mobs_mc:sheep",
 	title = S("Bramblewool the Unshorn"),
-	subtitle = S("Four coats of wool and a temper to match."),
+	short = S("Bramblewool"),
+	subtitle = S("Four coats of wool. One bad temper."),
 	hint = S("Its wool swallows your blows... shear it off!"),
 	bar_color = "yellow",
 	egg_colors = {"#e7e7e7", "#ffb5b5"},

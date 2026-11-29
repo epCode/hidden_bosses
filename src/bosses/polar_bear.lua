@@ -189,7 +189,8 @@ local ice_toss = {
 hb.register_boss("polar_bear", {
 	animal = "mobs_mc:polar_bear",
 	title = S("Wintergrump the Shiverbear"),
-	subtitle = S("It has been grumpy since the last thaw."),
+	short = S("Wintergrump"),
+	subtitle = S("Grumpy since the last thaw."),
 	hint = S("Its thick hide guards its front... get behind Wintergrump!"),
 	bar_color = "white",
 	egg_colors = {"#f2f2f2", "#7fc4ff"},

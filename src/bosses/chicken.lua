@@ -186,6 +186,7 @@ local feather_storm = {
 hb.register_boss("chicken", {
 	animal = "mobs_mc:chicken",
 	title = S("Henrietta Squallbeak"),
+	short = S("Henrietta"),
 	subtitle = S("Which came first? She did."),
 	hint = S("Feathers soften your blows... shoot it out of the sky, then strike while it's dazed!"),
 	bar_color = "yellow",

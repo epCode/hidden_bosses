@@ -251,7 +251,8 @@ local warren = {
 hb.register_boss("rabbit", {
 	animal = "mobs_mc:rabbit",
 	title = S("King Dunderthump"),
-	subtitle = S("Something is moving under the meadow."),
+	short = S("King Dunderthump"),
+	subtitle = S("Something moves under the meadow."),
 	hint = S("Your blows glance off its thick fur... when it burrows, dig it out with a shovel!"),
 	bar_color = "green",
 	egg_colors = {"#995f40", "#ff0000"},

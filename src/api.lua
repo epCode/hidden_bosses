@@ -790,7 +790,7 @@ local function awaken_step(self, spec, rt, pos, dtime)
 		burst_out(self, pos)
 		hb.sound(spec.roar or "mobs_mc_ender_dragon_attack", pos, 1.0, spec.roar_pitch or 0.5, 64)
 		hb.ring(pos, self._hb_half + 4, "mcl_particles_smoke.png", {size = 6})
-		hb.title(nearby_players(self, 48), spec.title, spec.subtitle, spec.title_color or "red")
+		hb.title(nearby_players(self, 48), spec.short or spec.title, spec.subtitle, spec.title_color or "red")
 		if spec.on_awake then
 			spec.on_awake(self, pos)
 		end
@@ -930,7 +930,7 @@ local function enrage(self, spec, pos)
 	hb.sound(spec.roar or "mobs_mc_ender_dragon_attack", pos, 1.0, (spec.roar_pitch or 0.5) * 0.85, 64)
 	hb.ring(pos, self._hb_half + 6, "mcl_particles_angry_villager.png", {size = 5})
 	for _, player in ipairs(nearby_players(self, 48)) do
-		hb.actionbar(player, spec.enrage_text or S("@1 is enraged!", spec.title), "red")
+		hb.actionbar(player, spec.enrage_text or S("@1 is enraged!", spec.short or spec.title), "red")
 	end
 	if spec.on_enrage then
 		spec.on_enrage(self, pos)
@@ -1091,6 +1091,8 @@ local COPY_FIELDS = {
 --                   animal's first texture set)
 --   water_sensitive hurt by water and rain like an enderman
 --   title, subtitle, hint, bar_color, title_color
+--   short           short name for the big awakening title and messages
+--                   (the full title is on the boss bar; long ones don't fit)
 --   scale, hp, damage, reach, speed, speed_enraged, melee_interval,
 --   melee_knockback, armor (damage multiplier), stun_multiplier
 --   pitch           voice pitch (low = huge)

@@ -118,6 +118,7 @@ hb.register_boss("wolf", {
 	animal = "mobs_mc:wolf",
 	textures = ANGRY,
 	title = S("Old Snarlbuckle"),
+	short = S("Old Snarlbuckle"),
 	subtitle = S("The pack answers its call."),
 	hint = S("Its pack shields Old Snarlbuckle... take down its wolves first!"),
 	bar_color = "white",

@@ -203,6 +203,7 @@ hb.register_boss("creeper", {
 	hostile = true,
 	textures = SKIN,
 	title = S("Sizzlebottom the Unstable"),
+	short = S("Sizzlebottom"),
 	subtitle = S("That's a very big creeper."),
 	hint = S("It shrugs off your blows... blast it! Lead its creeperlings back to it."),
 	bar_color = "green",

@@ -517,6 +517,13 @@ return function(T)
 		T.wait(0.3)
 		local ge = dummy and dummy:get_luaentity()
 		local function blow(item, amount, health)
+			-- Falling makes it a critical hit (a random bonus): land first.
+			for _ = 1, 10 do
+				if p:get_velocity().y > -0.1 then
+					break
+				end
+				T.wait(0.1)
+			end
 			wield(M .. item)
 			ge.health = health or (ge.hp_max or 100)
 			local h = ge.health
@@ -749,12 +756,15 @@ return function(T)
 
 		-- Silkline. The keys the player holds are stood in for.
 		local orig_controls = hb.web_controls
-		local held = false
+		local keys = {}
 		hb.web_controls = function()
-			return {dig = held}
+			return keys
+		end
+		local function use_silkline()
+			def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
 		end
 		local hits0 = #hits
-		-- A tap zips you over to a wall.
+		-- Holding place reels you in to a wall.
 		T.home()
 		local wall = vector.offset(CENTER, 0, 0, -12)
 		for x = -2, 2 do
@@ -765,17 +775,21 @@ return function(T)
 		T.wait(0.3)
 		T.aim(vector.offset(wall, 0, 2, 0.5), 0)
 		start = p:get_pos()
-		def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
-		T.check(p:get_attach() ~= nil, "a web at the wall catches you up on its line")
+		use_silkline()
+		T.check(p:get_attach() ~= nil, "use shoots a web at the wall and you hang from it")
+		keys = {place = true}
 		T.wait(1.5)
-		T.check(vector.distance(start, p:get_pos()) > 7, "a tap zips you to the wall (%.1f)", vector.distance(start, p:get_pos()))
-		T.check(not p:get_attach(), "and lets you go there")
+		T.check(vector.distance(start, p:get_pos()) > 7, "holding place reels you in to the wall (%.1f)", vector.distance(start, p:get_pos()))
+		keys = {}
+		T.wait(0.1)
+		use_silkline()
+		T.check(not p:get_attach(), "use again cuts the line")
 		for x = -2, 2 do
 			for y = 0, 4 do
 				core.remove_node(vector.offset(wall, x, y, 0))
 			end
 		end
-		-- Holding on, you swing under a web high up.
+		-- Under a web high up you swing, without holding anything.
 		T.home()
 		T.wait(1.5)
 		local beam = vector.offset(CENTER, 10, 12, 0)
@@ -786,12 +800,16 @@ return function(T)
 		end
 		T.wait(0.2)
 		T.aim(beam, -0.45)
-		held = true
-		def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
+		-- Press use (and keep it down a moment: the client repeats it).
+		keys = {dig = true}
+		use_silkline()
 		T.wait(0.2)
+		use_silkline()
+		T.check(p:get_attach() ~= nil, "holding use down doesn't cut the line straight away")
+		keys = {}
 		local rig = p:get_attach()
 		local rent = rig and rig:get_luaentity()
-		if T.check(rent ~= nil and rent.len ~= nil, "holding on, you hang from the web") then
+		if T.check(rent ~= nil and rent.len ~= nil, "you hang from the web") then
 			local x0 = p:get_pos().x
 			local far, stretch, low = 0, 0, 99
 			for i = 1, 20 do
@@ -806,25 +824,22 @@ return function(T)
 					stretch = math.max(stretch, vector.distance(vector.offset(pp, 0, 1.25, 0), rent.anchor) - rent.len)
 				end
 			end
+			T.check(p:get_attach() == rig, "and keep swinging until you cut loose")
 			T.check(far > 6, "you swing through under the web (%.1f nodes)", far)
 			T.check(stretch < 1.0, "the line holds you at its length (%.2f over)", stretch)
 			T.check(low > 0.4, "and it hauls you clear of the ground (lowest %.1f up)", low)
-			-- Jump reels the line in.
+			-- Place reels the line in.
 			local len0 = rent.len
-			hb.web_controls = function()
-				return {dig = true, jump = true}
-			end
+			keys = {place = true}
 			T.wait(0.3)
-			hb.web_controls = function()
-				return {dig = held}
-			end
-			T.check(rent.len and rent.len < len0 - 2, "jump reels the line in (%.1f -> %.1f)", len0, rent.len or -1)
+			keys = {}
+			T.check(rent.len and rent.len < len0 - 2, "holding place reels the line in (%.1f -> %.1f)", len0, rent.len or -1)
 		end
 		local let_go = rig and rig:is_valid() and rig:get_pos()
 		local rspeed = rig and rig:is_valid() and vector.length(rig:get_velocity()) or 0
-		held = false
+		use_silkline()
 		T.wait(0.3)
-		T.check(not p:get_attach(), "letting go drops you off the line")
+		T.check(not p:get_attach(), "use again cuts you loose")
 		local flying = vector.length(p:get_velocity())
 		T.check(flying > 3, "and you fly on with your speed (%.1f)", flying)
 		-- Not snapped back to where you grabbed the web: within the
@@ -844,7 +859,7 @@ return function(T)
 		T.wait(0.4)
 		if pig then
 			T.aim(pig:get_pos(), 0.5)
-			def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
+			use_silkline()
 			T.wait(0.5)
 			local d = pig:is_valid() and vector.distance(pig:get_pos(), p:get_pos()) or 99
 			T.check(d < 9, "a web at a pig yanks it over to you (%.1f away)", d)

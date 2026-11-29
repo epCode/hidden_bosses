@@ -1,6 +1,7 @@
--- Granny Skitterwick's rewards: Silkline (swing on webs: hold to hang
--- on, let go to fly, tap to zip, hit a creature to yank it to you),
--- Wallcrawler Grips (walk into a wall to climb it, sneak to cling).
+-- Granny Skitterwick's rewards: Silkline (use to shoot a web and swing
+-- on it, hold place to reel in, use again to cut loose; a web at a
+-- creature yanks it to you), Wallcrawler Grips (walk into a wall to
+-- climb it, sneak to cling).
 
 local hb = mcla_hidden_bosses
 local S = hb.S
@@ -90,11 +91,9 @@ end)
 local RIG = M .. "web_rig"
 local STRAND = M .. "web_strand"
 local RANGE = 48
-local TAP = 0.25 -- let go sooner than this and it zips you there instead
-local ZIP_SPEED = 26
 local MAX_SPEED = 40
 local PUMP = 12 -- m/s^2 from holding forward
-local REEL_IN, LET_OUT = 14, 8
+local REEL_IN, LET_OUT = 16, 8
 local MIN_LEN, MAX_LEN = 2, 60
 local HAND = 1.25 -- the line leaves you this high above your feet
 local GRAVITY = tonumber(core.settings:get("movement_gravity")) or 9.81
@@ -105,13 +104,25 @@ function hb.web_controls(player)
 	return player:get_player_control()
 end
 
-local function holding(player, button)
-	local c = hb.web_controls(player)
-	if button == "dig" then
-		return c.dig or c.LMB
-	end
+local function digging(c)
+	return c.dig or c.LMB
+end
+
+local function placing(c)
 	return c.place or c.RMB
 end
+
+-- Holding the use key makes the client repeat it; only a fresh press
+-- shoots or cuts. (Polled every step: true once the key has been up.)
+local use_released = {}
+
+core.register_globalstep(function()
+	for _, player in ipairs(core.get_connected_players()) do
+		if not digging(hb.web_controls(player)) then
+			use_released[player:get_player_name()] = true
+		end
+	end
+end)
 
 -- A brief line of silk, for webs that don't stay.
 local function silk_flash(from, to)
@@ -206,20 +217,9 @@ local function finish(ent, keep_speed)
 	ent.object:remove()
 end
 
--- Where a zip ends: in front of a wall with your hands at the web, on
--- top of a floor, or hanging under a ceiling.
-local function zip_target(anchor, normal)
-	if normal.y > 0.5 then
-		return vector.offset(anchor, 0, 0.05, 0)
-	elseif normal.y < -0.5 then
-		return vector.offset(anchor, 0, -1.9, 0)
-	end
-	return vector.add(vector.offset(anchor, 0, -HAND, 0), vector.multiply(normal, 0.6))
-end
-
 local function swing_step(ent, player, dtime, pos, v)
 	local c = hb.web_controls(player)
-	if c.jump then
+	if placing(c) then
 		ent.len = math.max(MIN_LEN, ent.len - REEL_IN * dtime)
 	end
 	if c.sneak then
@@ -274,32 +274,7 @@ core.register_entity(RIG, {
 		self.t = self.t + dtime
 		local pos = self.object:get_pos()
 		local v = self.object:get_velocity()
-		if self.mode == "swing" and not holding(player, self.button) then
-			if self.t >= TAP then
-				finish(self, true)
-				return
-			end
-			-- A quick tap: zip over to the web instead.
-			self.mode = "zip"
-			self.zip_t = 0
-			self.zip_to = zip_target(self.anchor, self.normal)
-			self.object:set_acceleration(vector.zero())
-		end
-		if self.mode == "zip" then
-			self.zip_t = self.zip_t + dtime
-			local to = vector.subtract(self.zip_to, pos)
-			local dist = vector.length(to)
-			local stuck = self.zip_t > 0.3 and vector.length(v) < 1.5
-			if dist < 0.8 or stuck or self.zip_t > 2 then
-				-- Arrive with a little hop, to get up onto a ledge.
-				self.object:set_velocity(vector.new(0, 5, 0))
-				finish(self, true)
-				return
-			end
-			self.object:set_velocity(vector.multiply(to, math.min(ZIP_SPEED, 4 + dist * 5) / dist))
-		else
-			self.object:set_velocity(swing_step(self, player, dtime, pos, v))
-		end
+		self.object:set_velocity(swing_step(self, player, dtime, pos, v))
 		update_strand(self)
 	end,
 	on_deactivate = function(self)
@@ -323,7 +298,7 @@ local function ground_below(pos)
 	return nil
 end
 
-local function start_swing(player, anchor, normal, button)
+local function start_swing(player, anchor)
 	local name = player:get_player_name()
 	local pos = player:get_pos()
 	local rig = core.add_entity(pos, RIG)
@@ -333,10 +308,7 @@ local function start_swing(player, anchor, normal, button)
 	end
 	ent.player_name = name
 	ent.anchor = anchor
-	ent.normal = normal
-	ent.button = button
 	ent.t = 0
-	ent.mode = "swing"
 	-- A little shorter than the gap, so the swing starts straight away,
 	-- and short enough to clear the ground under the web (it hauls you up).
 	local len = vector.distance(vector.offset(pos, 0, HAND, 0), anchor) * 0.9
@@ -381,27 +353,24 @@ local function yankable(obj, user)
 	return ent ~= nil and ((ent.is_mob and not ent.dead) or ent.name == "__builtin:item")
 end
 
-local last_cast = {}
-
-local function cast(itemstack, user, button)
+-- Use: shoot a web, or cut loose if you're already on one.
+local function use(itemstack, user)
 	if not user or not user:is_player() then
 		return itemstack
 	end
 	local name = user:get_player_name()
+	if not use_released[name] then
+		-- The key is still held down from the last press.
+		return itemstack
+	end
+	use_released[name] = false
 	local rig = swinging[name]
 	local current = rig and rig:is_valid() and rig:get_luaentity()
 	if current then
-		if holding(user, current.button) then
-			-- Still hanging on (a held button repeats).
-			return itemstack
-		end
+		hb.sound("mobs_mc_spider_attack", user:get_pos(), 0.4, 2, 12)
 		finish(current, true)
-	end
-	local now = core.get_us_time()
-	if (last_cast[name] or 0) + 150000 > now then
 		return itemstack
 	end
-	last_cast[name] = now
 	local eye = vector.offset(user:get_pos(), 0, user:get_properties().eye_height or 1.5, 0)
 	local dir = user:get_look_dir()
 	local hand = vector.offset(user:get_pos(), 0, HAND, 0)
@@ -417,9 +386,8 @@ local function cast(itemstack, user, button)
 			end
 		elseif pointed.type == "node" and hb.solid(core.get_node(pointed.under)) then
 			local anchor = pointed.intersection_point or pointed.under
-			local normal = pointed.intersection_normal or vector.new(0, 1, 0)
 			hb.sound("mobs_mc_spider_attack", anchor, 0.6, 1.6, 16)
-			start_swing(user, anchor, normal, button)
+			start_swing(user, anchor)
 			return itemstack
 		end
 	end
@@ -430,24 +398,31 @@ end
 
 core.register_tool(SILKLINE, {
 	description = S("Silkline") .. "\n"
-		.. tt(S("Use: shoot a web; hold to swing on it, let go to fly")) .. "\n"
-		.. tt(S("Tap to zip to the spot; hit a creature to yank it to you")) .. "\n"
-		.. tt(S("Swinging: forward pumps, jump reels in, sneak lets out line")) .. "\n"
+		.. tt(S("Use: shoot a web and swing on it; use again to cut loose")) .. "\n"
+		.. tt(S("Hold place to reel in; sneak lets out line, forward pumps the swing")) .. "\n"
+		.. tt(S("A web at a creature yanks it to you")) .. "\n"
 		.. tt(S("No fall damage until you land")),
 	_doc_items_longdesc = S("A spinneret from Granny Skitterwick. Its silk is stronger than steel, and it sticks to anything solid."),
-	_doc_items_usagehelp = S("Aim at a block high up and hold the use (or place) key: you swing on the web. Let go to fly on with your speed, and shoot the next web before you land. Tap the key instead to zip straight to the spot. While swinging, hold forward to pump the swing, jump to reel in and sneak to let out line."),
+	_doc_items_usagehelp = S("Aim at a block high up and press the use key: a web shoots out and you swing from it. Hold the place key to reel yourself in, sneak to let out line, and forward to pump the swing. Press use again to cut loose and fly on with your speed, then shoot the next web before you land."),
 	inventory_image = tex("silkline"),
 	stack_max = 1,
 	groups = {tool = 1, hb_reward = 1},
-	on_use = function(itemstack, user)
-		return cast(itemstack, user, "dig")
-	end,
-	on_secondary_use = function(itemstack, user)
-		return cast(itemstack, user, "place")
+	on_use = use,
+	-- Reeling in is read from the held place key; this just keeps the key
+	-- from doing anything else while you hang on.
+	on_secondary_use = function(itemstack)
+		return itemstack
 	end,
 	on_place = function(itemstack, user, pointed)
-		local rc = mcl_util.call_on_rightclick(itemstack, user, pointed)
-		return rc or cast(itemstack, user, "place")
+		local name = user and user:is_player() and user:get_player_name()
+		local rig = name and swinging[name]
+		if not (rig and rig:is_valid()) then
+			local rc = mcl_util.call_on_rightclick(itemstack, user, pointed)
+			if rc then
+				return rc
+			end
+		end
+		return itemstack
 	end,
 })
 
@@ -508,5 +483,5 @@ core.register_on_leaveplayer(function(player)
 	airborne[name] = nil
 	landed_for[name] = nil
 	safe_until[name] = nil
-	last_cast[name] = nil
+	use_released[name] = nil
 end)

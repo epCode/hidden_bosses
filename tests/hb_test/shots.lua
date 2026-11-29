@@ -244,7 +244,7 @@ local function action_shots()
 		wait(0.8)
 		local orig = hb.web_controls
 		hb.web_controls = function()
-			return {dig = true}
+			return {}
 		end
 		look_at(beam, -0.45)
 		core.registered_items[M .. "silkline"].on_use(ItemStack(M .. "silkline"), player, {type = "nothing"})
@@ -259,9 +259,7 @@ local function action_shots()
 		log("SHOT silkline_swing_third")
 		wait(0.5)
 		player:set_camera({mode = "any"})
-		hb.web_controls = function()
-			return {}
-		end
+		core.registered_items[M .. "silkline"].on_use(ItemStack(M .. "silkline"), player, {type = "nothing"})
 		wait(0.5)
 		hb.web_controls = orig
 		for x = -1, 1 do

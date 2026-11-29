@@ -777,6 +777,9 @@ return function(T)
 		start = p:get_pos()
 		use_silkline()
 		T.check(p:get_attach() ~= nil, "use shoots a web at the wall and you hang from it")
+		T.wait(1.0)
+		T.check(vector.distance(start, p:get_pos()) < 1, "it doesn't pull you in by itself (moved %.1f)",
+			vector.distance(start, p:get_pos()))
 		keys = {place = true}
 		T.wait(1.5)
 		T.check(vector.distance(start, p:get_pos()) > 7, "holding place reels you in to the wall (%.1f)", vector.distance(start, p:get_pos()))
@@ -791,7 +794,7 @@ return function(T)
 		end
 		-- Under a web high up you swing, without holding anything.
 		T.home()
-		T.wait(1.5)
+		T.wait(1.0)
 		local beam = vector.offset(CENTER, 10, 12, 0)
 		for x = -1, 1 do
 			for z = -1, 1 do
@@ -799,7 +802,12 @@ return function(T)
 			end
 		end
 		T.wait(0.2)
+		-- Shot in mid-air, as you would when swinging.
+		p:set_pos(vector.offset(CENTER, 0, 8, 0))
+		p:set_velocity(vector.zero())
+		T.wait(0.05)
 		T.aim(beam, -0.45)
+		local gap = vector.distance(vector.offset(p:get_pos(), 0, 1.25, 0), vector.offset(beam, 0, -0.5, 0))
 		-- Press use (and keep it down a moment: the client repeats it).
 		keys = {dig = true}
 		use_silkline()
@@ -810,6 +818,8 @@ return function(T)
 		local rig = p:get_attach()
 		local rent = rig and rig:get_luaentity()
 		if T.check(rent ~= nil and rent.len ~= nil, "you hang from the web") then
+			T.check(math.abs(rent.len - gap) < 1, "the line is as long as the gap (%.1f for %.1f)", rent.len, gap)
+			local len_shot = rent.len
 			local x0 = p:get_pos().x
 			local far, stretch, low = 0, 0, 99
 			for i = 1, 20 do
@@ -827,7 +837,8 @@ return function(T)
 			T.check(p:get_attach() == rig, "and keep swinging until you cut loose")
 			T.check(far > 6, "you swing through under the web (%.1f nodes)", far)
 			T.check(stretch < 1.0, "the line holds you at its length (%.2f over)", stretch)
-			T.check(low > 0.4, "and it hauls you clear of the ground (lowest %.1f up)", low)
+			T.check(low > -0.2, "and you swing over the ground (lowest %.1f up)", low)
+			T.check(math.abs(rent.len - len_shot) < 0.01, "the line stays as long as it was (%.2f)", rent.len)
 			-- Place reels the line in.
 			local len0 = rent.len
 			keys = {place = true}

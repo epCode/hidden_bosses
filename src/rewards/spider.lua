@@ -284,20 +284,6 @@ core.register_entity(RIG, {
 	end,
 })
 
--- Height of the ground under `pos` (nil if there's none within reach).
-local function ground_below(pos)
-	local from = vector.offset(pos, 0, -0.1, 0)
-	for pointed in core.raycast(from, vector.offset(from, 0, -RANGE, 0), false, true) do
-		if pointed.type == "node" then
-			local node = core.get_node(pointed.under)
-			if hb.solid(node) or core.get_item_group(node.name, "liquid") > 0 then
-				return pointed.under.y + 0.5
-			end
-		end
-	end
-	return nil
-end
-
 local function start_swing(player, anchor)
 	local name = player:get_player_name()
 	local pos = player:get_pos()
@@ -309,14 +295,8 @@ local function start_swing(player, anchor)
 	ent.player_name = name
 	ent.anchor = anchor
 	ent.t = 0
-	-- A little shorter than the gap, so the swing starts straight away,
-	-- and short enough to clear the ground under the web (it hauls you up).
-	local len = vector.distance(vector.offset(pos, 0, HAND, 0), anchor) * 0.9
-	local floor = ground_below(anchor)
-	if floor then
-		len = math.min(len, anchor.y - floor - HAND - 1)
-	end
-	ent.len = math.max(MIN_LEN, len)
+	-- Exactly as long as the gap: nothing pulls you in unless you reel in.
+	ent.len = math.max(MIN_LEN, vector.distance(vector.offset(pos, 0, HAND, 0), anchor))
 	rig:set_velocity(player:get_velocity())
 	rig:set_acceleration(vector.new(0, -GRAVITY, 0))
 	player:set_attach(rig, "", vector.zero(), vector.zero())

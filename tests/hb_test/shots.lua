@@ -124,7 +124,7 @@ local function projectile_lineup()
 	wait(0.5)
 	local kinds = {"great_gob", "shroom_mine", "boss_egg", "mudball", "wool_block", "boss_spit",
 		"spore_bomb", "thunder_egg", "player_gob", "ice_chunk", "great_arrow", "bone_shard", "web_glob",
-		"powder_keg", "hurled_block", "rain_arrow", "gel_glob", "mining_charge", "silkline"}
+		"powder_keg", "hurled_block", "rain_arrow", "gel_glob", "mining_charge"}
 	for i, kind in ipairs(kinds) do
 		local row = i <= 10 and 0 or 1
 		local col = i <= 10 and i or i - 10
@@ -227,6 +227,46 @@ local function action_shots()
 			local rider = hb.rt(boss).rider
 			if rider then
 				rider:set_detach()
+			end
+		end
+	end
+	if ONLY == "" or ONLY == "silkline" then
+		-- Swinging on a Silkline web, first and third person.
+		clear()
+		hold_at = nil
+		local beam = vector.offset(CENTER, 0, 12, 10)
+		for x = -1, 1 do
+			for z = -1, 1 do
+				core.set_node(vector.offset(beam, x, 0, z), {name = "mcl_core:stone"})
+			end
+		end
+		player:set_pos(CENTER)
+		wait(0.8)
+		local orig = hb.web_controls
+		hb.web_controls = function()
+			return {dig = true}
+		end
+		look_at(beam, -0.45)
+		core.registered_items[M .. "silkline"].on_use(ItemStack(M .. "silkline"), player, {type = "nothing"})
+		wait(0.8)
+		look_at(beam, -0.45)
+		wait(0.1)
+		log("SHOT silkline_swing")
+		wait(0.5)
+		player:set_camera({mode = "third"})
+		look_at(beam, -0.45)
+		wait(0.4)
+		log("SHOT silkline_swing_third")
+		wait(0.5)
+		player:set_camera({mode = "any"})
+		hb.web_controls = function()
+			return {}
+		end
+		wait(0.5)
+		hb.web_controls = orig
+		for x = -1, 1 do
+			for z = -1, 1 do
+				core.remove_node(vector.offset(beam, x, 0, z))
 			end
 		end
 	end

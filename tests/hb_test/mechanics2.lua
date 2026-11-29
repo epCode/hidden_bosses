@@ -30,6 +30,9 @@ return function(T)
 	local function spawn_boss(key, offset)
 		T.clear()
 		T.home()
+		-- Effects left over from earlier tests (Strength from the Golden
+		-- Truffle...) would skew the damage checks.
+		mcl_potions._reset_effects(T.player())
 		T.wait(0.3)
 		local spec = hb.registered_bosses[M .. key]
 		local pos = vector.add(CENTER, offset or vector.new(8, 0.5, 0))
@@ -744,7 +747,14 @@ return function(T)
 		T.check(vector.distance(start, p:get_pos()) > 8 and pearl:get_wear() > 0, "Gogglestare's Pearl teleports you where you look (%.1f)",
 			vector.distance(start, p:get_pos()))
 
-		-- Silkline pulls you to where it sticks.
+		-- Silkline. The keys the player holds are stood in for.
+		local orig_controls = hb.web_controls
+		local held = false
+		hb.web_controls = function()
+			return {dig = held}
+		end
+		local hits0 = #hits
+		-- A tap zips you over to a wall.
 		T.home()
 		local wall = vector.offset(CENTER, 0, 0, -12)
 		for x = -2, 2 do
@@ -756,13 +766,93 @@ return function(T)
 		T.aim(vector.offset(wall, 0, 2, 0.5), 0)
 		start = p:get_pos()
 		def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
-		T.wait(1.2)
-		T.check(vector.distance(start, p:get_pos()) > 5, "the Silkline pulls you to the wall (%.1f)", vector.distance(start, p:get_pos()))
+		T.check(p:get_attach() ~= nil, "a web at the wall catches you up on its line")
+		T.wait(1.5)
+		T.check(vector.distance(start, p:get_pos()) > 7, "a tap zips you to the wall (%.1f)", vector.distance(start, p:get_pos()))
+		T.check(not p:get_attach(), "and lets you go there")
 		for x = -2, 2 do
 			for y = 0, 4 do
 				core.remove_node(vector.offset(wall, x, y, 0))
 			end
 		end
+		-- Holding on, you swing under a web high up.
+		T.home()
+		T.wait(1.5)
+		local beam = vector.offset(CENTER, 10, 12, 0)
+		for x = -1, 1 do
+			for z = -1, 1 do
+				core.set_node(vector.offset(beam, x, 0, z), {name = "mcl_core:stone"})
+			end
+		end
+		T.wait(0.2)
+		T.aim(beam, -0.45)
+		held = true
+		def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
+		T.wait(0.2)
+		local rig = p:get_attach()
+		local rent = rig and rig:get_luaentity()
+		if T.check(rent ~= nil and rent.len ~= nil, "holding on, you hang from the web") then
+			local x0 = p:get_pos().x
+			local far, stretch, low = 0, 0, 99
+			for i = 1, 20 do
+				T.wait(0.1)
+				local pp = p:get_pos()
+				far = math.max(far, pp.x - x0)
+				if i > 8 then
+					-- Feet above the arena floor (its top is CENTER.y - 0.5).
+					low = math.min(low, pp.y - (CENTER.y - 0.5))
+				end
+				if rent.anchor then
+					stretch = math.max(stretch, vector.distance(vector.offset(pp, 0, 1.25, 0), rent.anchor) - rent.len)
+				end
+			end
+			T.check(far > 6, "you swing through under the web (%.1f nodes)", far)
+			T.check(stretch < 1.0, "the line holds you at its length (%.2f over)", stretch)
+			T.check(low > 0.4, "and it hauls you clear of the ground (lowest %.1f up)", low)
+			-- Jump reels the line in.
+			local len0 = rent.len
+			hb.web_controls = function()
+				return {dig = true, jump = true}
+			end
+			T.wait(0.3)
+			hb.web_controls = function()
+				return {dig = held}
+			end
+			T.check(rent.len and rent.len < len0 - 2, "jump reels the line in (%.1f -> %.1f)", len0, rent.len or -1)
+		end
+		local let_go = rig and rig:is_valid() and rig:get_pos()
+		local rspeed = rig and rig:is_valid() and vector.length(rig:get_velocity()) or 0
+		held = false
+		T.wait(0.3)
+		T.check(not p:get_attach(), "letting go drops you off the line")
+		local flying = vector.length(p:get_velocity())
+		T.check(flying > 3, "and you fly on with your speed (%.1f)", flying)
+		-- Not snapped back to where you grabbed the web: within the
+		-- distance your speed carries you.
+		local moved = let_go and vector.distance(let_go, p:get_pos()) or 99
+		T.check(moved < 2 + rspeed * 0.5, "from where you let go (%.1f away at %.1f m/s)", moved, rspeed)
+		T.wait(3)
+		T.check(#hits == hits0, "the Silkline never hurts you (%d hits)", #hits - hits0)
+		for x = -1, 1 do
+			for z = -1, 1 do
+				core.remove_node(vector.offset(beam, x, 0, z))
+			end
+		end
+		-- A web at a creature yanks it over.
+		T.home()
+		local pig = core.add_entity(vector.offset(CENTER, 0, 0.5, 12), "mobs_mc:pig")
+		T.wait(0.4)
+		if pig then
+			T.aim(pig:get_pos(), 0.5)
+			def("silkline").on_use(ItemStack(M .. "silkline"), p, pointed)
+			T.wait(0.5)
+			local d = pig:is_valid() and vector.distance(pig:get_pos(), p:get_pos()) or 99
+			T.check(d < 9, "a web at a pig yanks it over to you (%.1f away)", d)
+			if pig:is_valid() then
+				pig:remove()
+			end
+		end
+		hb.web_controls = orig_controls
 		T.home()
 		T.wait(2)
 	end

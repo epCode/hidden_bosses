@@ -27,6 +27,23 @@ mcla_hidden_bosses_spacing (Distance between bosses) int 48 0 256
 #    shrinks back into its animal, fully healed, and can be woken again.
 mcla_hidden_bosses_calm_time (Calm-down time) int 45 5 3600
 
+[Peaceful players]
+
+#    Players who don't want to fight bosses, separated by commas. No boss
+#    awakens near them, bosses and their minions leave them alone, and
+#    nothing a boss does can hurt them. They can't hurt bosses either.
+#    Admins (server privilege) can also add and remove names in game with
+#    /hb_peaceful add <name> and /hb_peaceful remove <name>.
+mcla_hidden_bosses_peaceful_players (Peaceful players) string
+
+#    No boss awakens within this many nodes of a peaceful player.
+mcla_hidden_bosses_peaceful_radius (No awakening near peaceful players) int 32 0 256
+
+#    Let players put themselves on or take themselves off the peaceful list
+#    with /hb_peaceful on and /hb_peaceful off (not in the middle of a
+#    fight). Off: only admins change the list.
+mcla_hidden_bosses_peaceful_self (Players can make themselves peaceful) bool true
+
 [Bosses]
 
 #    Bosses smash blocks that block their way. Also respects mobs_griefing.

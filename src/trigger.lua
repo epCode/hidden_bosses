@@ -39,7 +39,12 @@ function hb.can_awaken(self)
 		return false
 	end
 	local pos = self.object:get_pos()
-	return pos ~= nil and room_for_boss(pos)
+	if not pos or not room_for_boss(pos) then
+		return false
+	end
+	-- Nothing awakens near someone who doesn't want to fight.
+	local r = hb.settings.peaceful_radius
+	return not (r > 0 and hb.peaceful_near(pos, r))
 end
 
 -- Rolls once per animal; the answer is saved with the animal.
@@ -91,7 +96,7 @@ local function hook(animal)
 	def.receive_damage = function(self, reason, damage)
 		local src = reason and reason.source
 		if damage > 0 and src and src:is_valid() and src:is_player()
-			and hb.can_awaken(self) and hb.is_hidden_boss(self) then
+			and not hb.is_peaceful(src) and hb.can_awaken(self) and hb.is_hidden_boss(self) then
 			if hb.awaken(self, src) then
 				return false
 			end

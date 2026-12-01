@@ -36,6 +36,8 @@ hb.settings = {
 	damage_mult = num("damage_multiplier", 1.0),
 	hints = flag("hints", true),
 	announce = flag("announce", true),
+	peaceful_radius = num("peaceful_radius", 32),
+	peaceful_self = flag("peaceful_self", true),
 }
 
 function hb.boss_enabled(key)
@@ -47,6 +49,7 @@ local function load(file)
 end
 
 load("util")
+load("peaceful")
 load("projectiles")
 load("api")
 load("minions")

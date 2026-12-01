@@ -309,6 +309,40 @@ return function(T)
 		end
 		local lost = damage(b, 10)
 		T.check(near(lost, 3, 0.3), "bones turn blows: 10 damage deals ~3 (%.2f)", lost)
+		-- A skeleton's bow, held up in both hands.
+		T.check(b:get_wielditem():get_name() == "mcl_bows:bow", "Rattleshanks holds a bow")
+		local bow = b._wielditem_object
+		T.check(bow and bow:is_valid() and bow:get_attach() == b.object, "the bow is in its hand")
+		local arm = b.object:get_bone_override("arm.right")
+		T.check(arm and arm.rotation and arm.rotation.vec and arm.rotation.vec.x > 1, "it raises its bow arm")
+		-- Its arrows point where they fly, the way Mineclonia's arrows do.
+		local function facing(obj)
+			local v, r = obj:get_velocity(), obj:get_rotation()
+			local yaw = core.dir_to_yaw(v) - math.pi / 2
+			local dyaw = math.abs((r.y - yaw + math.pi) % (2 * math.pi) - math.pi)
+			local pitch = math.atan2(v.y, math.sqrt(v.x * v.x + v.z * v.z))
+			return dyaw < 0.05 and math.abs(r.z - pitch) < 0.05 and math.abs(r.x) < 0.01, r.z
+		end
+		local from = vector.offset(CENTER, -6, 4, 10)
+		-- Lobbed (gravity 3): rising for 1.3 s, then falling.
+		local ga = hb.launch("great_arrow", from, vector.new(8, 4, 0), b.object)
+		T.check(ga and ga:get_properties().visual == "mesh", "the great arrow is a real arrow, not a flat picture")
+		T.wait(0.2)
+		local ok1, up = facing(ga)
+		T.wait(2.3)
+		local ok2, down = false, nil
+		if ga:is_valid() then
+			ok2, down = facing(ga)
+		end
+		T.check(ok1 and ok2 and up > 0.3 and down < -0.3,
+			"the great arrow points along its flight, nose up then nose down (%.2f -> %.2f)", up or 0, down or 0)
+		if ga:is_valid() then
+			ga:remove()
+		end
+		local ra = hb.launch("rain_arrow", from, vector.new(0.3, -32, 0), b.object)
+		T.wait(0.1)
+		local ok3, pitch = facing(ra)
+		T.check(ok3 and pitch < -1.4, "falling arrows point straight down (%.2f)", pitch or 0)
 		hb.force_ability(b, "great_draw", T.player(), b.object:get_pos())
 		T.wait(0.2)
 		T.check(b._hb_drawing, "Rattleshanks draws its great bow")
@@ -363,6 +397,31 @@ return function(T)
 			ent._hb_fuse = 0.05
 			T.check(poll(1.5, function() return hb.stunned(b) end), "a creeperling blowing up beside it stuns Sizzlebottom")
 			T.check(h - b.health > 10, "and hurts it badly (%.1f)", h - b.health)
+		end
+		-- Like any creeper, it blows a crater in the ground.
+		local cobj = core.add_entity(vector.offset(CENTER, -10, 0.5, 10), M .. "creeperling")
+		T.wait(0.4)
+		local ce = cobj and cobj:get_luaentity()
+		if T.check(ce ~= nil, "another creeperling") then
+			local c = vector.round(cobj:get_pos())
+			local function ground_left()
+				local n = 0
+				for x = -1, 1 do
+					for z = -1, 1 do
+						for y = -2, -1 do
+							if core.get_node(vector.offset(c, x, y, z)).name ~= "air" then
+								n = n + 1
+							end
+						end
+					end
+				end
+				return n
+			end
+			local before = ground_left()
+			ce._hb_fuse = 0.05
+			T.wait(0.5)
+			local after = ground_left()
+			T.check(after <= before - 8, "a creeperling's blast breaks blocks (%d of %d left)", after, before)
 		end
 	end
 
@@ -881,6 +940,107 @@ return function(T)
 		hb.web_controls = orig_controls
 		T.home()
 		T.wait(2)
+	end
+
+	-- Players on the peaceful list: no bosses for them.
+	function tests.peaceful()
+		local p = T.player()
+		local cmd = core.registered_chatcommands.hb_peaceful.func
+		T.clear()
+		T.home()
+		T.wait(0.3)
+		local ok = cmd("tester", "on")
+		T.check(ok and hb.is_peaceful(p), "/hb_peaceful on puts you on the peaceful list")
+		local cow = core.add_entity(vector.offset(CENTER, 3, 0.5, 0), "mobs_mc:cow")
+		T.wait(0.5)
+		local ce = cow and cow:get_luaentity()
+		if T.check(ce ~= nil, "a cow to hit") then
+			T.check(not hb.can_awaken(ce), "no boss awakens near a peaceful player")
+			ce._hb_hidden = true
+			local reason = {type = "player", direct = p, source = p}
+			mcl_damage.finish_reason(reason)
+			mcl_util.deal_damage(cow, 1, reason)
+			T.wait(0.5)
+			T.check(T.find(M .. "cow", CENTER, 30) == nil, "hitting a cow that is secretly a boss doesn't wake it")
+		end
+		-- A boss someone else woke leaves them alone.
+		local b = spawn_boss("zombie")
+		if T.check(b, "a boss someone else woke") then
+			stand(b, vector.new(-1, 0, 0), 1)
+			local n0 = #hits
+			T.wait(1.5)
+			T.check(hb.rt(b).target == nil, "bosses don't go after peaceful players")
+			hb.blast(p:get_pos(), 4, 10, b.object, {except = b.object})
+			hb.hurt(p, 10, b.object)
+			T.check(#hits == n0, "nothing a boss does hurts them (%d hits)", #hits - n0)
+			T.check(damage(b, 10) == 0, "and they can't hurt bosses either")
+			-- No making peace once a fight is on (admins aside).
+			T.check(cmd("tester", "off") and not hb.is_peaceful(p), "/hb_peaceful off takes you off the list")
+			T.check(poll(2, function() return hb.rt(b).target == p end), "and the boss comes for you")
+			local privs = core.check_player_privs
+			core.check_player_privs = function() return false end
+			local ok2 = cmd("tester", "on")
+			core.check_player_privs = privs
+			T.check(not ok2 and not hb.is_peaceful(p), "you can't make peace in the middle of a fight")
+		end
+		cmd("tester", "add bob")
+		T.check(hb.is_peaceful("bob"), "admins can add other players")
+		cmd("tester", "remove bob")
+		T.check(not hb.is_peaceful("bob"), "and take them off")
+		hb.set_peaceful("tester", false)
+		T.clear()
+		T.home()
+	end
+
+	-- Hiding underground: the boss digs down after you.
+	function tests.burrow()
+		-- Deepen the floor under the arena with stone and dig a sealed
+		-- pocket in it, 8 nodes under the grass.
+		local function fill(name)
+			for x = -9, 9 do
+				for z = -9, 9 do
+					for y = -10, -5 do
+						core.set_node(vector.offset(CENTER, x, y, z), {name = name})
+					end
+				end
+			end
+		end
+		fill("mcl_core:stone")
+		local b = spawn_boss("cow", vector.new(7, 0.5, 0))
+		if not T.check(b, "cow boss ready") then
+			fill("air")
+			return
+		end
+		local pocket = vector.offset(CENTER, -2, 0, 0)
+		core.set_node(vector.offset(pocket, 0, -8, 0), {name = "air"})
+		core.set_node(vector.offset(pocket, 0, -7, 0), {name = "air"})
+		local spot = vector.offset(pocket, 0, -8.5, 0)
+		local p = T.player()
+		T.set_floor_limit(12)
+		p:set_pos(spot)
+		p:set_velocity(vector.zero())
+		local y0 = b.object:get_pos().y
+		local n0 = #hits
+		local wasted = 0
+		local start = hb.start_ability
+		hb.start_ability = function(self, adef, target, ...)
+			if self == b and hb.buried(self, self.object:get_pos(), target) then
+				wasted = wasted + 1
+			end
+			return start(self, adef, target, ...)
+		end
+		local reached = poll(20, function()
+			return hits_from(b.object, n0) > 0
+		end)
+		hb.start_ability = start
+		local dropped = b.object:is_valid() and y0 - b.object:get_pos().y or 0
+		T.check(dropped > 4, "the boss digs down after you (%.1f nodes)", dropped)
+		T.check(reached, "and reaches you hiding under the ground")
+		T.check(wasted == 0, "it doesn't waste abilities on the dirt meanwhile (%d)", wasted)
+		T.clear()
+		T.home()
+		T.set_floor_limit()
+		fill("air")
 	end
 
 	return tests

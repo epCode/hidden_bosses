@@ -26,6 +26,29 @@ local function is_stray(self)
 	return self._hb_from == "mobs_mc:stray"
 end
 
+-- Arms up holding the bow (Mineclonia's skeleton "shoot" pose) while it
+-- fights; hanging down while it grows, reels or falls.
+local AIM_POSE = {
+	["arm.right"] = vector.new(90, 0, 90),
+	["arm.left"] = vector.new(110, 0, 90),
+}
+
+local function set_aiming(self, on)
+	if self._hb_aiming == on then
+		return
+	end
+	self._hb_aiming = on
+	for bone, rot in pairs(AIM_POSE) do
+		if on then
+			self.object:set_bone_override(bone, {
+				rotation = {vec = vector.apply(rot, math.rad), absolute = true, interpolation = 0.1},
+			})
+		else
+			self.object:set_bone_override(bone, nil)
+		end
+	end
+end
+
 local function bow_pos(self, pos)
 	return (hb.mouth_pos(self, pos, 0.7))
 end
@@ -106,10 +129,13 @@ local arrow_volley = {
 	end,
 }
 
+-- A huge bone-white arrow that points along its flight like any arrow.
 hb.register_projectile("great_arrow", {
-	visual = "sprite",
-	textures = {"mcla_hidden_bosses_great_arrow.png"},
-	visual_size = {x = 1.6, y = 1.6},
+	visual = "mesh",
+	mesh = ARROW_MESH,
+	textures = {ARROW_TEX .. "^[multiply:#efe6cf"},
+	visual_size = {x = -3, y = 3},
+	orient = "arrow",
 	gravity = 3,
 	lifetime = 5,
 	glow = 8,
@@ -190,13 +216,9 @@ hb.register_projectile("rain_arrow", {
 	mesh = ARROW_MESH,
 	textures = {ARROW_TEX},
 	visual_size = {x = -1, y = 1},
+	orient = "arrow",
 	lifetime = 2,
 	on_step = function(self)
-		local v = self.object:get_velocity()
-		if v and vector.length(v) > 0.1 then
-			local xz = math.abs(v.x) + math.abs(v.z)
-			self.object:set_rotation({x = 0, y = core.dir_to_yaw(v) - math.pi / 2, z = -math.atan2(-v.y, xz)})
-		end
 		return self.data.rise and self.age > 0.5
 	end,
 	on_hit_object = function()
@@ -330,6 +352,7 @@ hb.register_boss("skeleton", {
 	bar_color = "white",
 	egg_colors = {"#c1c1c1", "#5a1010"},
 	scale = 3.0,
+	wield = "mcl_bows:bow",
 	hp = 280,
 	damage = 6,
 	reach = 2.0,
@@ -354,8 +377,18 @@ hb.register_boss("skeleton", {
 			rt.draw_dmg = (rt.draw_dmg or 0) + damage
 		end
 	end,
+	on_step = function(self)
+		set_aiming(self, not hb.stunned(self))
+	end,
 	on_activate = function(self)
 		self._hb_drawing = nil
+		self._hb_aiming = nil
+	end,
+	on_death_start = function(self)
+		set_aiming(self, false)
+	end,
+	on_revert = function(self)
+		set_aiming(self, false)
 	end,
 	loot = {
 		{"mcl_mobitems:bone", 10, 20},

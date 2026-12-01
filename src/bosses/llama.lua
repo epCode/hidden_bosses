@@ -100,7 +100,7 @@ hb.register_projectile("great_gob", {
 		-- Shield block sends it back.
 		local sh = shields()
 		if sh and sh.is_blocking then
-			for _, player in ipairs(hb.players_near(pos, 2.6)) do
+			for _, player in ipairs(hb.fighters_near(pos, 2.6)) do
 				if sh.is_blocking(player) then
 					local look = player:get_look_dir()
 					local to = vector.direction(player:get_pos(), pos)

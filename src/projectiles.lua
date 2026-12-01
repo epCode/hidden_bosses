@@ -13,6 +13,7 @@ hb.projectile_kinds = {}
 --   lifetime      seconds before it expires (default 8)
 --   pointable     players can punch it (default false)
 --   spin          rotate the sprite/item while flying
+--   orient        "arrow": point Mineclonia's arrow mesh along the flight
 --   on_hit_object(self, obj, pos) -> true to remove the projectile
 --   on_hit_node(self, node_pos, node, hit_pos) -> true to remove
 --   on_step(self, dtime, pos)     extra per-step logic
@@ -22,6 +23,13 @@ function hb.register_projectile(kind, def)
 	def.lifetime = def.lifetime or 8
 	def.gravity = def.gravity or 0
 	hb.projectile_kinds[kind] = def
+end
+
+-- Rotation that points Mineclonia's arrow mesh (mcl_bows_arrow.b3d, with
+-- visual_size x negative as Mineclonia uses it) along velocity `v`.
+function hb.arrow_rotation(v)
+	return vector.new(0, core.dir_to_yaw(v) - math.pi / 2,
+		math.atan2(v.y, math.sqrt(v.x * v.x + v.z * v.z)))
 end
 
 -- Launches a projectile of `kind` from `pos` with velocity `vel`.
@@ -40,6 +48,9 @@ function hb.launch(kind, pos, vel, owner, data)
 	ent.data = data or {}
 	obj:set_velocity(vel)
 	obj:set_acceleration(vector.new(0, -def.gravity, 0))
+	if def.orient == "arrow" and vector.length(vel) > 0.1 then
+		obj:set_rotation(hb.arrow_rotation(vel))
+	end
 	return obj, ent
 end
 
@@ -71,7 +82,8 @@ local function ignore_object(self, obj)
 			end
 		end
 	end
-	if obj:is_player() and obj:get_hp() <= 0 then
+	if obj:is_player() and (obj:get_hp() <= 0
+		or (not self.deflected and hb.boss_side(self.owner) and hb.is_peaceful(obj))) then
 		return true
 	end
 	return false
@@ -144,8 +156,12 @@ core.register_entity(ENTITY, {
 			local rot = self.object:get_rotation()
 			rot.z = rot.z + dtime * def.spin
 			self.object:set_rotation(rot)
-		elseif def.visual == "mesh" and vector.length(vel) > 0.1 then
-			self.object:set_rotation(vector.dir_to_rotation(vel))
+		elseif vector.length(vel) > 0.1 then
+			if def.orient == "arrow" then
+				self.object:set_rotation(hb.arrow_rotation(vel))
+			elseif def.visual == "mesh" then
+				self.object:set_rotation(vector.dir_to_rotation(vel))
+			end
 		end
 
 		local last = self.last_pos or vector.subtract(pos, vector.multiply(vel, dtime))

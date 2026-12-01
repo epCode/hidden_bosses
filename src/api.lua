@@ -126,6 +126,7 @@ end
 
 local function valid_target(self, player, self_pos, range)
 	return player and player:is_valid() and player:is_player()
+		and not hb.is_peaceful(player)
 		and self:attack_player_allowed(player)
 		and vector_distance(player:get_pos(), self_pos) <= range
 end
@@ -153,7 +154,7 @@ function hb.update_target(self, rt, self_pos)
 	local best, bestd = nil, spec.view_range or 32
 	for _, player in ipairs(core.get_connected_players()) do
 		local d = vector_distance(player:get_pos(), self_pos)
-		if d < bestd and self:attack_player_allowed(player) then
+		if d < bestd and not hb.is_peaceful(player) and self:attack_player_allowed(player) then
 			best, bestd = player, d
 		end
 	end
@@ -303,20 +304,84 @@ end
 -- Smashes the slab of nodes just ahead of the boss (in `dir`). The one
 -- node it can step onto is kept unless opts.keep_step == false, and the
 -- slab reaches one node above its head so it has room to step up.
+-- opts.down: also break the row under its feet ahead, so it steps down
+-- (tunnelling down a slope after someone below).
 function hb.smash_ahead(self, pos, dir, opts)
 	opts = opts or {}
 	local cbox = self.collisionbox
 	local ahead = vector.multiply(dir, opts.reach or 1.0)
 	local minp, maxp = hb.box_bounds(pos, cbox, 0, ahead)
 	local step_over = (self._initial_step_height or 0.6) >= 1.05 and 1 or 0
-	minp.y = floor(pos.y + 0.6) + (opts.keep_step == false and 0 or step_over)
-	maxp.y = floor(pos.y + cbox[5] + 0.5) + step_over
+	local feet = floor(pos.y + 0.6)
+	local head = floor(pos.y + cbox[5] + 0.5)
+	if opts.down then
+		minp.y, maxp.y = feet - 1, head
+	else
+		minp.y = feet + (opts.keep_step == false and 0 or step_over)
+		maxp.y = head + step_over
+	end
 	return hb.smash_box(minp, maxp, self.object, opts)
 end
 
+-- Is `target` hidden below the boss: lower than it could step down to,
+-- with ground in the way? Bosses dig after such targets instead of using
+-- their abilities.
+function hb.buried(self, self_pos, target)
+	if not target or not target:is_valid() then
+		return false
+	end
+	local tpos = target:get_pos()
+	if tpos.y - self_pos.y > -2.5 then
+		return false
+	end
+	local eye = vector.offset(self_pos, 0, self.collisionbox[5] * 0.8, 0)
+	return not core.line_of_sight(eye, vector.offset(tpos, 0, 1.5, 0))
+end
+
+-- Digs straight down through the ground under the boss when its target
+-- is right below it. Returns true while it is digging (or about to).
+local function dig_down(self, rt, self_pos, dtime, target)
+	rt.dig_cd = max(0, (rt.dig_cd or 0) - dtime)
+	if not target or not hb.settings.griefing or rt.fly then
+		rt.below = 0
+		return false
+	end
+	-- "Right below" reaches as far as the chase closes in, or it would
+	-- stop short and never dig.
+	local tpos = target:get_pos()
+	local near = self._hb_half + max(1.5, self._hb_spec.reach or 2)
+	if tpos.y - self_pos.y > -2.5 or hb.hdist(tpos, self_pos) > near then
+		rt.below = 0
+		return false
+	end
+	rt.below = (rt.below or 0) + dtime
+	local mr = rt.moveresult
+	if rt.below < 0.5 or rt.dig_cd > 0 or not (mr and mr.touching_ground) then
+		return true
+	end
+	rt.dig_cd = 0.4
+	-- The floor under its whole body, one layer at a time.
+	local minp, maxp = hb.box_bounds(self_pos, self.collisionbox, -0.05)
+	local floor_y = floor(self_pos.y + 0.6) - 1
+	minp.y, maxp.y = floor_y, floor_y
+	if hb.smash_box(minp, maxp, self.object, {limit = 30}) > 0 then
+		hb.sound("mobs_mc_zombie_door_break", self_pos, 0.8, 0.5, 32)
+		hb.burst(self_pos, {texture = "mcl_particles_smoke.png", amount = 8,
+			radius = self._hb_half, speed = 1.5, up = 2, size = 3, life = 0.6})
+	end
+	return true
+end
+
 -- Gets the boss unstuck: smash what blocks it, break pillars it can't
--- climb, hop out of holes.
+-- climb, hop out of holes, and dig after targets hiding underground.
+-- Without a target it tunnels as before; with one it digs toward it:
+-- down a slope when the target is below, level when it is level, and
+-- leaving a step to climb when it is above.
 function hb.unstick(self, rt, self_pos, dtime, target)
+	if target and dig_down(self, rt, self_pos, dtime, target) then
+		rt.blocked = 0
+		return
+	end
 	local moving = rt.wants_move
 	local speed = rt.real_speed or 0
 	if moving and (horizontal_block(rt.moveresult) or speed < 0.5) then
@@ -329,7 +394,14 @@ function hb.unstick(self, rt, self_pos, dtime, target)
 		rt.smash_cd = 0.35
 		local dir = hb.yaw_to_dir(self:get_yaw())
 		-- dig_node costs about 1.4 ms a node; 20 keeps a step under 30 ms.
-		local n = hb.smash_ahead(self, self_pos, dir, {limit = 20})
+		local first = {limit = 20}
+		local dy = target and target:is_valid() and target:get_pos().y - self_pos.y
+		if dy and dy < -1.5 then
+			first.down = true
+		elseif dy and dy < 1.5 then
+			first.keep_step = false
+		end
+		local n = hb.smash_ahead(self, self_pos, dir, first)
 		if n == 0 and rt.blocked > 1.5 then
 			-- Can't step up: break the foot-level row too.
 			n = hb.smash_ahead(self, self_pos, dir, {limit = 20, keep_step = false})
@@ -596,7 +668,8 @@ end
 function hb.kite(self, rt, target, self_pos, dtime, near, far)
 	local tpos = target:get_pos()
 	local d = hb.hdist(self_pos, tpos)
-	if hb.edge_dist(self, self_pos, tpos) <= (self._hb_spec.reach or 2) + 0.5 then
+	if hb.edge_dist(self, self_pos, tpos) <= (self._hb_spec.reach or 2) + 0.5
+		or hb.buried(self, self_pos, target) then
 		hb.chase(self, rt, target, self_pos, dtime)
 		return
 	end
@@ -705,6 +778,10 @@ local function deflect_feedback(self, reason, mult)
 	end
 end
 
+function hb.refuse_peaceful(player)
+	hb.actionbar(player, S("You're on the peaceful list, so you can't fight bosses."), "gold")
+end
+
 function hb.boss_receive_damage(self, reason, damage)
 	local state = self._hb_state
 	if state ~= "fight" then
@@ -712,6 +789,11 @@ function hb.boss_receive_damage(self, reason, damage)
 	end
 	if damage <= 0 then
 		return mob_class.receive_damage(self, reason, damage)
+	end
+	local attacker = hb.reason_player(reason)
+	if attacker and hb.is_peaceful(attacker) then
+		hb.refuse_peaceful(attacker)
+		return false
 	end
 	local spec = self._hb_spec
 	local mult = spec.armor or 1
@@ -998,7 +1080,8 @@ local function fight_step(self, spec, rt, pos, dtime)
 		return
 	end
 
-	if self._hb_gcd <= 0 then
+	-- Hiding underground? No point roaring at the dirt: dig after them.
+	if self._hb_gcd <= 0 and not (hb.settings.griefing and hb.buried(self, pos, target)) then
 		local adef = pick_ability(self, target, pos)
 		if adef then
 			hb.start_ability(self, adef, target, pos)
@@ -1067,6 +1150,9 @@ local function init_boss(self)
 		scale = spec.scale
 	end
 	hb.apply_scale(self, scale)
+	if spec.wield and self.can_wield_items and self:get_wielditem():get_name() ~= spec.wield then
+		self:set_wielditem(ItemStack(spec.wield), 0)
+	end
 	if self._hb_state == "dying" then
 		self._hb_t = 0
 	end
@@ -1089,6 +1175,8 @@ local COPY_FIELDS = {
 --   hostile         uses the hostile-mob chance setting
 --   textures        skin used when spawned from an egg (default: the
 --                   animal's first texture set)
+--   wield           item held in hand, shown the way the animal shows it
+--                   (the animal must be able to wield items)
 --   water_sensitive hurt by water and rain like an enderman
 --   title, subtitle, hint, bar_color, title_color
 --   short           short name for the big awakening title and messages
@@ -1189,6 +1277,14 @@ function hb.register_boss(key, spec)
 	-- register_mob converts degrees to radians; adef already holds radians.
 	def.rotate = math.deg(adef.rotate or 0)
 
+	if spec.wield and adef.wielditem_info then
+		-- Shown only: bosses never pick items up or drop what they hold.
+		def.can_wield_items = "no_pickup"
+		def.wielditem_info = table.copy(adef.wielditem_info)
+		def.wielditem_transform = adef.wielditem_transform
+		def.wielditem_drop_probability = 0
+	end
+
 	function def.after_activate(self)
 		init_boss(self)
 	end
@@ -1224,13 +1320,17 @@ function hb.register_boss(key, spec)
 	-- Sees every punch before damage: snowballs and splash water arrive
 	-- here as damage groups (snowball_vulnerable, water_vulnerable).
 	function def:do_punch(hitter, tflp, caps, dir)
+		if hb.is_peaceful(hitter) then
+			hb.refuse_peaceful(hitter)
+			return false
+		end
 		if spec.on_punch and self._hb_state == "fight" then
 			return spec.on_punch(self, hitter, caps or {}, dir, tflp)
 		end
 	end
 
 	function def:on_rightclick(clicker)
-		if spec.on_rightclick and self._hb_state == "fight" then
+		if spec.on_rightclick and self._hb_state == "fight" and not hb.is_peaceful(clicker) then
 			spec.on_rightclick(self, clicker)
 		end
 	end

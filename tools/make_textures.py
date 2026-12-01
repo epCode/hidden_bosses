@@ -811,21 +811,6 @@ def egg_sac(c):
         c.disc(x, y, 1.2, hexc("6a5a40"), light=0.2, dark=0.2)
 
 
-@sprite("great_arrow")
-def great_arrow(c):
-    c.line(2.0, 14.0, 12.0, 4.0, hexc("ece2c6"), width=1.6)
-    head = hexc("f8f4e8")
-    for y in range(16):
-        for x in range(16):
-            u = (x + 0.5 - 12.6) * 0.707 - (y + 0.5 - 3.4) * 0.707
-            v = (x + 0.5 - 12.6) * 0.707 + (y + 0.5 - 3.4) * 0.707
-            if -3.2 <= u <= 0.6 and abs(v) <= (u + 3.2) * 0.7:
-                c.set(x, y, shade(head, 0.2 if v < 0 else -0.25))
-    for fx, fy in ((1.0, 12.0), (4.0, 15.0)):
-        c.line(3.0, 13.0, fx, fy, hexc("c02020"), width=1.2)
-    c.outline_outer(factor=-0.6)
-
-
 @sprite("silk", 8)
 def silk(c):
     w = hexc("ffffff", 220)

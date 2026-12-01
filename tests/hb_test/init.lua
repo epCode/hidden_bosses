@@ -153,6 +153,9 @@ end
 
 -- Keep the tester alive and on the arena.
 local guard = false
+-- How far below the arena floor the tester may go (tests that dig deeper
+-- raise it for a while).
+local floor_limit = 6
 core.register_globalstep(function()
 	if not guard or not player or not player:is_valid() then
 		return
@@ -169,7 +172,7 @@ core.register_globalstep(function()
 		player:set_hp(20)
 	end
 	local p = player:get_pos()
-	if p.y < CENTER.y - 6 or vector.distance(p, CENTER) > 40 then
+	if p.y < CENTER.y - floor_limit or vector.distance(p, CENTER) > 40 then
 		home()
 	end
 end)
@@ -387,6 +390,7 @@ local helpers = {
 	find = find_entity,
 	items_near = items_near,
 	player = function() return player end,
+	set_floor_limit = function(n) floor_limit = n or 6 end,
 }
 local mechanics = dofile(core.get_modpath("hb_test") .. "/mechanics.lua")(helpers)
 for k, fn in pairs(dofile(core.get_modpath("hb_test") .. "/mechanics2.lua")(helpers)) do
@@ -394,7 +398,8 @@ for k, fn in pairs(dofile(core.get_modpath("hb_test") .. "/mechanics2.lua")(help
 end
 
 local MECHANICS = {"cow", "sheep", "pig", "mooshroom", "chicken", "rabbit", "horse", "llama", "items", "obstacles",
-	"wolf", "polar_bear", "cat", "zombie", "skeleton", "creeper", "spider", "enderman", "slime", "rewards"}
+	"wolf", "polar_bear", "cat", "zombie", "skeleton", "creeper", "spider", "enderman", "slime", "rewards",
+	"peaceful", "burrow"}
 
 local function run()
 	wait(1)

@@ -96,13 +96,15 @@ function hb.players_near(pos, radius)
 	return out
 end
 
--- Living players and mobs (other than `except`) within `radius`.
+-- Living players and mobs (other than `except`) within `radius`. When
+-- `except` is a boss or minion, peaceful players are left out.
 function hb.victims_near(pos, radius, except, include_mobs)
 	local out = {}
+	local spare = hb.boss_side(except)
 	for obj in core.objects_inside_radius(pos, radius) do
 		if obj ~= except then
 			if obj:is_player() then
-				if obj:get_hp() > 0 then
+				if obj:get_hp() > 0 and not (spare and hb.is_peaceful(obj)) then
 					out[#out + 1] = obj
 				end
 			elseif include_mobs then
@@ -210,8 +212,10 @@ function hb.lightning(pos, source, opts)
 	end
 	ground = vector.round(ground)
 	local victims = {}
+	local spare = hb.boss_side(source) or hb.boss_side(opts.except)
 	for obj in core.objects_inside_radius(ground, 3.5) do
-		if obj ~= opts.except and is_living(obj) and not (opts.hit and opts.hit[obj]) then
+		if obj ~= opts.except and is_living(obj) and not (opts.hit and opts.hit[obj])
+			and not (spare and hb.is_peaceful(obj)) then
 			victims[#victims + 1] = obj
 			if opts.hit then
 				opts.hit[obj] = true
@@ -549,8 +553,9 @@ function hb.blast(pos, radius, damage, source, opts)
 	core.add_particle({pos = pos, expirationtime = 0.4, size = radius * 8, glow = 14,
 		texture = opts.flash or "mcl_particles_smoke.png^[colorize:#ffffff:200"})
 	local hit = {}
+	local spare = hb.boss_side(source) or hb.boss_side(opts.except)
 	for obj in core.objects_inside_radius(pos, radius) do
-		if obj ~= opts.except and is_living(obj) then
+		if obj ~= opts.except and is_living(obj) and not (spare and hb.is_peaceful(obj)) then
 			local d = vector_distance(obj:get_pos(), pos)
 			local f = math.max(0.25, 1 - d / (radius + 0.5))
 			hb.hurt(obj, damage * f, source, "explosion")

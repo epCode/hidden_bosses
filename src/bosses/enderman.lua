@@ -233,7 +233,7 @@ local stare_down = {
 			d.tick = (d.tick or 0.3) - dtime
 			if d.tick <= 0 then
 				d.tick = 0.2
-				for _, player in ipairs(hb.players_near(pos, 30)) do
+				for _, player in ipairs(hb.fighters_near(pos, 30)) do
 					if not hb.untouchable(player) and not wears_pumpkin(player) and looking_at(player, eye)
 						and core.line_of_sight(eye, vector.offset(player:get_pos(), 0, 1.5, 0)) then
 						d.victim = player

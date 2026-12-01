@@ -29,13 +29,15 @@ local function creeperling_step(self, dtime)
 			self.object:set_texture_mod(on and FLASH or "")
 		end
 		if self._hb_fuse <= 0 then
-			hb.blast(pos, 3.5, 9, self.object, {except = self.object, gain = 0.8, pitch = 1.4})
+			-- A small creeper's blast: it digs a crater like one too.
+			hb.blast(pos, 3.5, 9, self.object, {except = self.object, gain = 0.8, pitch = 1.4,
+				break_radius = 2.2, limit = 40})
 			self:safe_remove()
 			return false
 		end
 		return
 	end
-	for _, obj in ipairs(hb.players_near(pos, 2.6)) do
+	for _, obj in ipairs(hb.fighters_near(pos, 2.6)) do
 		if not hb.untouchable(obj) then
 			self._hb_fuse = 1.2
 			hb.sound("tnt_ignite", pos, 1, 1.3, 16)

@@ -1,4 +1,5 @@
 # textdomain: mcla_hidden_bosses
+You're on the peaceful list, so you can't fight bosses.=
 @1 has defeated @2!=
 @1 has fallen.=
 @1 is enraged!=
@@ -68,6 +69,21 @@ Gobsnoot's Saddlebag=
 Inventory=
 Use: open 27 slots of storage that go wherever you go=
 Gobsnoot's caravan pack. Like an ender chest, every one of them opens onto the same storage, and only yours.=
+Nobody is on the peaceful list.=
+Peaceful players: @1=
+You are on the peaceful list: bosses leave you alone, and you can't hurt them.=
+You are not on the peaceful list.=
+[on | off | list | add <name> | remove <name>]=
+Peaceful list: bosses never fight these players or awaken near them=
+Only admins can change the peaceful list on this server.=
+Not in the middle of a fight! Get away from the boss first.=
+The server settings keep you on the peaceful list.=
+You need the server privilege to change other players.=
+Give a player name.=
+@1 is in the mcla_hidden_bosses_peaceful_players setting; take them out there.=
+@1 is now peaceful.=
+@1 is no longer peaceful.=
+Use: /hb_peaceful [on | off | list | add <name> | remove <name>]=
 Feral Kitten=
 @1 can't resist the bobber!=
 @1 slinks off low and quiet... watch your back!=

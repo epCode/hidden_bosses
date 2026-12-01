@@ -19,6 +19,9 @@ and two rewards you can't get anywhere else.
   they grow into, and pillars you climb to get away from them. They leave
   chests and other containers, protected areas and blocks harder than
   deepslate alone. Blocks they break drop their items.
+- Hiding underground doesn't work either: a boss digs straight down after
+  you, and tunnels down, along or up toward you through anything it can
+  break. While you are buried it stops using its abilities and just digs.
 - Below half health a boss becomes enraged: it gets faster and uses its
   abilities more often, and most bosses gain a new one.
 - If you hit a boss in the wrong way, its armour turns the blow aside: you
@@ -29,6 +32,10 @@ and two rewards you can't get anywhere else.
   peaceful mode never produce bosses. At most 4 bosses can be awake at once, and never two
   within 48 nodes of each other. All of this can be changed in the
   settings.
+- Players who don't want to fight can go on the peaceful list (see
+  below): no boss awakens within 32 nodes of them, bosses and their
+  minions never go after them, and nothing a boss does can hurt them. In
+  return they can't hurt bosses.
 
 ## The bosses
 
@@ -53,8 +60,8 @@ and two rewards you can't get anywhere else.
 | Monster | Boss | Attacks | Rewards |
 |---|---|---|---|
 | Zombie, husk | **Groanwallop the Lummox** | Groans for the horde (zombies come shambling in from the dark), reaches out with both long arms to drag you in, flings you with a sweeping arm. | **Noggin Knocker**: a club that deals double damage on hits to the head. **Iron Stomach**: food never makes you sick, and rotten flesh fills you like steak. |
-| Skeleton, stray | **Rattleshanks the Longbow** | Fans of arrows (a stray's slow), arrows shot high into the sky that rain down on marked spots, and a great draw that looses an exploding bone arrow. Enraged: volleys of burning arrows. | **Rattleshanks' Quiver**: carry it and every bow and crossbow shot fires two extra arrows, like Multishot. **Bone Meal Sack**: bone meal a whole 7×7 patch at once (150 uses). |
-| Creeper | **Sizzlebottom the Unstable** | Swells and detonates around itself, lobs sizzling powder kegs, lets loose creeperlings that chase you and blow up. Enraged: lightning strikes it and it becomes charged. | **Blastproof Hide**: carry it and explosions deal you 85% less damage. **Mining Charge** ×10: throw one and it blasts out a ball of rock, dropping everything as if mined with a diamond pickaxe; it never hurts you. |
+| Skeleton, stray | **Rattleshanks the Longbow** | Carries a skeleton's bow. Fans of arrows (a stray's slow), arrows shot high into the sky that rain down on marked spots, and a great draw that looses an exploding bone arrow. Enraged: volleys of burning arrows. | **Rattleshanks' Quiver**: carry it and every bow and crossbow shot fires two extra arrows, like Multishot. **Bone Meal Sack**: bone meal a whole 7×7 patch at once (150 uses). |
+| Creeper | **Sizzlebottom the Unstable** | Swells and detonates around itself, lobs sizzling powder kegs, lets loose creeperlings that chase you and blow up (cratering the ground like any creeper). Enraged: lightning strikes it and it becomes charged. | **Blastproof Hide**: carry it and explosions deal you 85% less damage. **Mining Charge** ×10: throw one and it blasts out a ball of rock, dropping everything as if mined with a diamond pickaxe; it never hurts you. |
 | Spider, cave spider | **Granny Skitterwick** | Spits webs that leave cobwebs where they land, leaps onto you, lays egg sacs that hatch spiderlings. Her bite poisons. | **Silkline**: swing on webs like Spider-Man: use shoots a web and you swing from it, hold place (right-click) to reel in, use again to cut loose and fly on; sneak lets out line, forward pumps the swing; a web at a creature yanks it to you. No fall damage until you land. **Wallcrawler Grips**: carry them and walk into a wall to climb it; sneak to cling. |
 | Enderman | **Gogglestare the Lanky** | Teleports behind you and strikes, rips up blocks and hurls them, and stares: like any enderman, meet its eyes and it teleports to you and lashes out (a carved pumpkin on your head keeps you safe). Enraged: endermites. | **Gogglestare's Pearl**: an ender pearl too tough to break; teleport to where you look, up to 40 nodes (5 s recharge). **Ender Mitt**: punch a block to pick it up whole, like an enderman; it gives the block itself wherever silk touch would. |
 | Slime, magma cube | **King Wobblegob**, **Queen Scaldgob** | Bounds after you and lands in huge slams, spits sticky globs that slow (molten ones burn), sheds slimelets when struck hard. Enraged: a whole brood at once. | **Royal Jelly** ×6: heals 5 hearts, Leaping II and Slow Falling. **Jellyhammer**: a mallet whose blows bounce creatures high into the air. |
@@ -156,12 +163,22 @@ All settings are in the main menu under *Settings → Mods → Hidden Bosses*
 | `mcla_hidden_bosses_damage_multiplier` | 1.0 | Damage bosses deal to players |
 | `mcla_hidden_bosses_hints` | true | Action-bar hints when your attacks do little |
 | `mcla_hidden_bosses_announce` | true | Announce boss defeats and tamings in chat |
+| `mcla_hidden_bosses_peaceful_players` | (empty) | Peaceful players, separated by commas |
+| `mcla_hidden_bosses_peaceful_radius` | 32 | No boss awakens within this many nodes of a peaceful player |
+| `mcla_hidden_bosses_peaceful_self` | true | Players can put themselves on or off the peaceful list |
 | `mcla_hidden_bosses_enable_<boss>` | true | Turn single bosses off (cow, mooshroom, sheep, pig, chicken, rabbit, horse, llama, wolf, polar_bear, cat, zombie, skeleton, creeper, spider, enderman, slime) |
 
 ## Commands and creative
 
 - `/hidden_boss <type>` (needs the `give` privilege) wakes a boss in front
   of you. Without a type it lists them.
+- `/hb_peaceful` tells you whether you are on the peaceful list.
+  `/hb_peaceful on` and `/hb_peaceful off` put you on or take you off it
+  (unless `mcla_hidden_bosses_peaceful_self` is off; you can't go on it
+  while a boss is fighting you). `/hb_peaceful list` shows everyone on
+  it. With the `server` privilege, `/hb_peaceful add <name>` and
+  `/hb_peaceful remove <name>` change anyone. Names in the
+  `mcla_hidden_bosses_peaceful_players` setting are always on the list.
 - Every boss has a spawn egg in the creative inventory.
 
 ## Requirements

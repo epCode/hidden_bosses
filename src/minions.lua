@@ -92,18 +92,25 @@ function hb.register_minion(key, spec)
 	return name
 end
 
--- Spawns up to `count` minions of `name` around the boss (or around
--- `at`), keeping at most `cap` alive per boss. Returns how many spawned.
-function hb.summon(self, name, count, cap, radius, at)
-	local rt = hb.rt(self)
-	rt.minions = rt.minions or {}
+-- The boss's minions that are still alive (dying ones lie there a moment
+-- longer but don't count, or a fresh call would find the pack full).
+local function living(rt)
 	local alive = {}
-	for _, obj in ipairs(rt.minions) do
-		if obj:is_valid() then
+	for _, obj in ipairs(rt.minions or {}) do
+		local ent = obj:is_valid() and obj:get_luaentity()
+		if ent and not ent.dead then
 			alive[#alive + 1] = obj
 		end
 	end
 	rt.minions = alive
+	return alive
+end
+
+-- Spawns up to `count` minions of `name` around the boss (or around
+-- `at`), keeping at most `cap` alive per boss. Returns how many spawned.
+function hb.summon(self, name, count, cap, radius, at)
+	local rt = hb.rt(self)
+	local alive = living(rt)
 	local pos = at or self.object:get_pos()
 	local n = 0
 	radius = radius or (at and 0.5 or self._hb_half + 2)
@@ -136,14 +143,7 @@ end
 -- of appearing beside the boss. Returns how many came.
 function hb.call_in(self, name, count, cap, near, far, around)
 	local rt = hb.rt(self)
-	rt.minions = rt.minions or {}
-	local alive = {}
-	for _, obj in ipairs(rt.minions) do
-		if obj:is_valid() then
-			alive[#alive + 1] = obj
-		end
-	end
-	rt.minions = alive
+	local alive = living(rt)
 	local pos = around or self.object:get_pos()
 	local n = 0
 	for _ = 1, count do

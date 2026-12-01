@@ -150,11 +150,17 @@ return function(T)
 		unstun(b)
 		T.wait(0.5)
 		local pos = b.object:get_pos()
+		-- Wolves killed above can still be lying there mid death animation:
+		-- only the ones the howl brings count.
+		local old = {}
+		for _, obj in ipairs(hb.rt(b).minions or {}) do
+			old[obj] = true
+		end
 		hb.force_ability(b, "howl", T.player(), pos)
 		local nearest
 		poll(1.5, function()
 			for _, obj in ipairs(hb.rt(b).minions or {}) do
-				if obj:is_valid() then
+				if obj:is_valid() and not old[obj] then
 					local d = vector.distance(obj:get_pos(), b.object:get_pos())
 					nearest = math.min(nearest or d, d)
 				end
